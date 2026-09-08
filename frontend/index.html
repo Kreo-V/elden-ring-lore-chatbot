@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      name="description"
+      content="An unofficial Elden Ring lore chatbot grounded in two supplied PDF archives."
+    />
+    <title>The Lands Between - Lore Archives</title>
+    <link rel="stylesheet" href="/styles.css" />
+    <script src="/app.js" defer></script>
+  </head>
+  <body>
+    <div class="page-shell">
+      <header class="site-header">
+        <a class="brand" href="/" aria-label="The Lands Between Lore Archives home">
+          <span class="brand-mark" aria-hidden="true">
+            <span></span><span></span><span></span>
+          </span>
+          <span>
+            <span class="eyebrow">Tarnished records</span>
+            <span class="brand-title">The Lands Between</span>
+          </span>
+        </a>
+        <div class="header-actions">
+          <div class="status-pill" id="archive-status" role="status" aria-live="polite">
+            <span class="status-dot" aria-hidden="true"></span>
+            <span id="archive-status-text">Waking the archive</span>
+          </div>
+          <button class="clear-button" id="clear-chat" type="button" aria-label="Clear chat history">
+            Clear chat
+          </button>
+        </div>
+      </header>
+
+      <main class="chat-layout">
+        <section class="intro-panel" aria-labelledby="page-title">
+          <div>
+            <p class="section-kicker">Lore archives</p>
+            <h1 id="page-title">Seek knowledge from the Lands Between.</h1>
+            <p class="intro-copy">
+              Ask about characters, events, factions, and the chronology contained in the two supplied lore PDFs.
+            </p>
+          </div>
+
+          <div class="archive-note">
+            <span class="note-glyph" aria-hidden="true">✦</span>
+            <p>Answers use retrieved passages from the local lore corpus. Sources show PDF positions, not sentence-level citations.</p>
+          </div>
+
+          <div class="suggestions" aria-labelledby="suggestions-title">
+            <p id="suggestions-title">Begin with a thread</p>
+            <div class="suggestion-list">
+              <button class="suggestion-chip" type="button">Who is Queen Marika?</button>
+              <button class="suggestion-chip" type="button">What is the Greater Will?</button>
+              <button class="suggestion-chip" type="button">What caused the Shattering?</button>
+              <button class="suggestion-chip" type="button">Who is Godwyn the Golden?</button>
+            </div>
+          </div>
+        </section>
+
+        <section class="chat-panel" aria-label="Lore chat">
+          <div class="chat-scroll" id="chat-history" tabindex="0" aria-label="Chat history">
+            <div class="empty-state" id="empty-state">
+              <div class="empty-sigil" aria-hidden="true">✧</div>
+              <h2>The archive awaits.</h2>
+              <p>Choose a question or write your own to begin.</p>
+            </div>
+          </div>
+
+          <div class="answering" id="answering-indicator" role="status" aria-live="polite" hidden>
+            <span class="answering-rune" aria-hidden="true"></span>
+            Consulting the archive…
+          </div>
+
+          <form class="composer" id="chat-form">
+            <label for="question">Ask the archive</label>
+            <div class="composer-row">
+              <textarea
+                id="question"
+                name="question"
+                rows="1"
+                maxlength="2000"
+                placeholder="What became of Godwyn after the Night of Black Knives?"
+                aria-describedby="composer-hint"
+                required
+              ></textarea>
+              <button class="send-button" id="send-button" type="submit">
+                <span>Send</span>
+                <span aria-hidden="true">↗</span>
+              </button>
+            </div>
+            <p class="composer-hint" id="composer-hint">Enter to send · Shift + Enter for a new line</p>
+          </form>
+        </section>
+      </main>
+
+      <footer>
+        <span>Unofficial academic project; not affiliated with the game's creators.</span>
+        <span>Corpus: 2 lore PDFs · 136 pages</span>
+      </footer>
+    </div>
+
+    <template id="message-template">
+      <article class="message">
+        <div class="message-meta"></div>
+        <div class="message-body"></div>
+        <div class="message-actions"></div>
+      </article>
+    </template>
+  </body>
+</html>
