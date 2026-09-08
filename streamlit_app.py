@@ -100,59 +100,146 @@ st.markdown(
     """
     <style>
     :root { color-scheme: dark; }
+    html, body, [data-testid="stAppViewContainer"], .stApp { min-height: 100%; }
     .stApp {
         background:
-            radial-gradient(circle at 74% 12%, rgba(157,133,73,.13), transparent 28rem),
-            radial-gradient(circle at 8% 94%, rgba(84,94,67,.14), transparent 30rem),
-            linear-gradient(145deg, #090a09 0%, #11130f 48%, #090a09 100%);
+            radial-gradient(circle at 76% 9%, rgba(157,133,73,.09), transparent 30rem),
+            linear-gradient(120deg, #090b09 0%, #0e110d 58%, #090b09 100%);
         color: #eee6cf;
     }
     [data-testid="stHeader"] { background: transparent; }
     [data-testid="stToolbar"] { visibility: hidden; }
     [data-testid="stMainBlockContainer"] {
-        max-width: 1180px;
-        padding-top: 2.4rem;
-        padding-bottom: 6rem;
+        max-width: 1440px;
+        padding: 0 2.25rem 1.2rem;
     }
     h1, h2, h3 { font-family: Georgia, "Times New Roman", serif !important; }
-    h1 {
-        color: #eee6cf !important;
-        font-size: clamp(2.7rem, 6vw, 5.4rem) !important;
-        font-weight: 400 !important;
-        line-height: .98 !important;
-        letter-spacing: -.035em !important;
-        max-width: 780px;
-        margin-bottom: 1.1rem !important;
-    }
     p, label, .stCaption { color: #aaa38f; }
-    .archive-kicker {
+    .archive-kicker, .section-kicker {
         color: #bca36a;
         font-size: .76rem;
         font-weight: 700;
         letter-spacing: .2em;
         text-transform: uppercase;
-        margin-bottom: .9rem;
     }
-    .archive-rule { border-top: 1px solid rgba(200,177,113,.22); margin: 1.6rem 0 2rem; }
+    .masthead {
+        display: flex;
+        align-items: center;
+        gap: .95rem;
+        min-height: 80px;
+    }
+    .sigil {
+        width: 42px;
+        height: 42px;
+        border: 1px solid #8d7741;
+        border-radius: 50%;
+        display: grid;
+        place-items: center;
+        color: #c8aa5f;
+        font-size: 1.45rem;
+    }
+    .masthead-title {
+        color: #f0e7ce;
+        font-family: Georgia, "Times New Roman", serif;
+        font-size: 1.35rem;
+        line-height: 1.05;
+        margin-top: .28rem;
+    }
+    .header-rule { border-top: 1px solid rgba(200,177,113,.2); margin-bottom: 3.35rem; }
+    .hero-title {
+        color: #f0e8d2;
+        font-family: Georgia, "Times New Roman", serif;
+        font-size: clamp(3.25rem, 5.4vw, 5.45rem);
+        font-weight: 400;
+        letter-spacing: -.045em;
+        line-height: .96;
+        margin: 1.15rem 0 1.55rem;
+        max-width: 430px;
+    }
+    .hero-copy {
+        color: #c3bda9;
+        font-size: 1rem;
+        line-height: 1.75;
+        max-width: 410px;
+    }
     .archive-note {
-        color: #c8c0aa;
+        color: #c7c0ab;
         border-block: 1px solid rgba(200,177,113,.22);
         padding: 1rem 0;
-        margin: 1.5rem 0;
+        margin-top: 7.2rem;
+        font-size: .88rem;
+        line-height: 1.55;
+    }
+    .archive-note span { color: #d7bd71; margin-right: .55rem; }
+    .thread-label { margin: 7.4rem 0 .65rem; }
+    .status-pill {
+        color: #a5c985;
+        border: 1px solid rgba(200,177,113,.25);
+        border-radius: 999px;
+        padding: .55rem .95rem;
+        width: fit-content;
+        margin: 1.2rem 0 0 auto;
+        font-size: .8rem;
+    }
+    .status-pill::before { content: ""; display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: #d1bc72; box-shadow: 0 0 10px #d1bc72; margin-right: .55rem; }
+    .st-key-clear_chat button { border-radius: 999px !important; margin-top: 1.2rem; }
+    .st-key-chat_panel {
+        height: min(72vh, 760px);
+        min-height: 580px;
+        overflow-y: auto;
+        border: 1px solid rgba(200,177,113,.28) !important;
+        border-radius: 0 !important;
+        background: rgba(18,20,16,.72);
+        padding: 1.15rem 1.5rem !important;
+        scrollbar-color: #807047 #1b1d18;
+    }
+    .st-key-chat_panel > div[data-testid="stVerticalBlock"] {
+        min-height: calc(min(72vh, 760px) - 2.3rem);
+        display: flex;
+        flex-direction: column;
+    }
+    .st-key-chat_panel::before {
+        content: "";
+        display: block;
+        width: 44px;
+        height: 38px;
+        border-top: 1px solid #e8debe;
+        border-left: 1px solid #e8debe;
+        margin-bottom: .35rem;
     }
     [data-testid="stChatMessage"] {
-        background: rgba(18,20,17,.78);
-        border: 1px solid rgba(200,177,113,.18);
-        border-radius: 2px;
-        padding: .6rem .9rem;
-        margin-bottom: .7rem;
+        background: transparent;
+        border: 0;
+        border-bottom: 1px solid rgba(200,177,113,.2);
+        border-radius: 0;
+        padding: .7rem 0 1rem;
+        margin-bottom: .45rem;
     }
-    [data-testid="stChatInput"] {
-        background: rgba(12,14,12,.96);
-        border-color: rgba(200,177,113,.28);
+    [data-testid="stChatMessage"] [data-testid="stMarkdownContainer"] p,
+    [data-testid="stChatMessage"] [data-testid="stMarkdownContainer"] li {
+        color: #ded7c3;
+        font-size: 1rem;
+        line-height: 1.65;
+    }
+    [data-testid="stChatMessageAvatarUser"],
+    [data-testid="stChatMessageAvatarAssistant"] { display: none; }
+    .st-key-composer {
+        margin-top: auto;
+        position: sticky;
+        bottom: -1.15rem;
+        z-index: 3;
+        background: #0b0d0b;
+        border-top: 1px solid rgba(200,177,113,.2);
+        padding: 1rem 0 1.15rem;
+    }
+    .st-key-chat_panel [data-testid="stChatInput"] {
+        background: #0b0d0b;
+        border: 1px solid rgba(200,177,113,.3);
+        border-radius: 0;
+        margin-top: 1.2rem;
     }
     .stButton > button {
-        min-height: 2.7rem;
+        min-height: 2.55rem;
         color: #eee6cf;
         background: rgba(255,255,255,.025);
         border: 1px solid rgba(200,177,113,.24);
@@ -166,29 +253,18 @@ st.markdown(
     [data-testid="stStatusWidget"] { visibility: hidden; }
     .archive-footer {
         color: #777363;
-        font-size: .78rem;
-        text-align: center;
-        padding-top: 2rem;
+        font-size: .72rem;
+        padding-top: .8rem;
+    }
+    @media (max-width: 900px) {
+        [data-testid="stMainBlockContainer"] { padding-inline: 1rem; }
+        .header-rule { margin-bottom: 1.6rem; }
+        .hero-title { max-width: none; font-size: clamp(3rem, 13vw, 4.8rem); }
+        .archive-note, .thread-label { margin-top: 2rem; }
+        .st-key-chat_panel { height: auto; min-height: 520px; margin-top: 1.5rem; }
     }
     </style>
     """,
-    unsafe_allow_html=True,
-)
-
-top_left, top_right = st.columns([5, 1])
-with top_left:
-    st.markdown('<div class="archive-kicker">Lore Archives · The Lands Between</div>', unsafe_allow_html=True)
-with top_right:
-    if st.button("Clear chat", use_container_width=True):
-        st.session_state.messages = []
-        st.rerun()
-
-st.title("Seek knowledge from the Lands Between.")
-st.markdown(
-    "Ask about characters, events, factions, and chronology contained in the two supplied lore PDFs."
-)
-st.markdown(
-    '<div class="archive-note">◈ Answers are grounded in retrieved passages. Sources identify PDF pages, not sentence-level citations.</div>',
     unsafe_allow_html=True,
 )
 
@@ -207,49 +283,89 @@ except Exception:
 if "messages" not in st.session_state:
     st.session_state.messages = []
 
-if not st.session_state.messages:
-    st.caption("BEGIN WITH A THREAD")
-    columns = st.columns(2)
+header_left, header_status, header_action = st.columns([7, 1.15, 1.05], vertical_alignment="center")
+with header_left:
+    st.markdown(
+        '<div class="masthead"><div class="sigil">⌁</div><div><div class="archive-kicker">Tarnished Records</div><div class="masthead-title">The Lands Between</div></div></div>',
+        unsafe_allow_html=True,
+    )
+with header_status:
+    st.markdown('<div class="status-pill">Archive ready</div>', unsafe_allow_html=True)
+with header_action:
+    with st.container(key="clear_chat"):
+        if st.button("Clear chat", use_container_width=True):
+            st.session_state.messages = []
+            st.rerun()
+
+st.markdown('<div class="header-rule"></div>', unsafe_allow_html=True)
+
+left, right = st.columns([.35, .65], gap="large", vertical_alignment="top")
+suggested_question = None
+
+with left:
+    st.markdown('<div class="section-kicker">Lore Archives</div>', unsafe_allow_html=True)
+    st.markdown('<div class="hero-title">Seek<br>knowledge<br>from the<br>Lands<br>Between.</div>', unsafe_allow_html=True)
+    st.markdown(
+        '<div class="hero-copy">Ask about characters, events, factions, and the chronology contained in the two supplied lore PDFs.</div>',
+        unsafe_allow_html=True,
+    )
+    st.markdown(
+        '<div class="archive-note"><span>✦</span> Answers use retrieved passages from the local lore corpus.<br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Sources show PDF positions, not sentence-level citations.</div>',
+        unsafe_allow_html=True,
+    )
+    st.markdown('<div class="section-kicker thread-label">Begin with a thread</div>', unsafe_allow_html=True)
+    suggestion_columns = st.columns(2)
     for index, suggestion in enumerate(SUGGESTIONS):
-        if columns[index % 2].button(suggestion, key=f"suggestion-{index}", use_container_width=True):
-            st.session_state.pending_question = suggestion
+        if suggestion_columns[index % 2].button(
+            suggestion,
+            key=f"suggestion-{index}",
+            use_container_width=True,
+        ):
+            suggested_question = suggestion
+    st.markdown(
+        '<div class="archive-footer">Unofficial academic project · 2 lore PDFs · 136 pages</div>',
+        unsafe_allow_html=True,
+    )
 
-for message in st.session_state.messages:
-    with st.chat_message(message["role"]):
-        st.markdown(message["content"])
-        if message["role"] == "assistant":
-            render_sources(message.get("sources", []))
-
-typed_question = st.chat_input("Ask the archive…", max_chars=2000)
-question = typed_question or st.session_state.pop("pending_question", None)
-
-if question:
-    question = question.strip()
-    if question:
-        st.session_state.messages.append({"role": "user", "content": question})
-        try:
-            with st.spinner("Consulting the archive…"):
-                result = archive.ask(question)
-            answer = result.get("answer") if isinstance(result, dict) else None
-            if not isinstance(answer, str) or not answer.strip():
-                raise RuntimeError("The model provider returned an invalid answer.")
-            sources = map_sources(result.get("context"))
-            st.session_state.messages.append(
-                {"role": "assistant", "content": answer, "sources": sources}
+with right:
+    with st.container(key="chat_panel", border=True):
+        if not st.session_state.messages:
+            st.markdown(
+                '<div style="min-height:390px;display:grid;place-items:center;color:#706b5d;font-family:Georgia,serif;font-size:1.15rem;letter-spacing:.08em;">THE ARCHIVE AWAITS A QUESTION</div>',
+                unsafe_allow_html=True,
             )
-        except RuntimeError as exc:
-            st.session_state.messages.append({"role": "assistant", "content": str(exc), "sources": []})
-        except Exception:
-            st.session_state.messages.append(
-                {
-                    "role": "assistant",
-                    "content": "The model provider could not complete the answer. Please try again shortly.",
-                    "sources": [],
-                }
-            )
-        st.rerun()
+        for message in st.session_state.messages:
+            with st.chat_message(message["role"]):
+                st.markdown(message["content"])
+                if message["role"] == "assistant":
+                    render_sources(message.get("sources", []))
 
-st.markdown(
-    '<div class="archive-footer">Unofficial academic project · Corpus: 2 lore PDFs · 136 pages</div>',
-    unsafe_allow_html=True,
-)
+        with st.container(key="composer"):
+            st.markdown('<div class="section-kicker">Ask the archive</div>', unsafe_allow_html=True)
+            typed_question = st.chat_input(
+                "What became of Godwyn after the Night of Black Knives?",
+                max_chars=2000,
+            )
+
+question = typed_question or suggested_question
+if question and (question := question.strip()):
+    st.session_state.messages.append({"role": "user", "content": question})
+    try:
+        with st.spinner("Consulting the archive…"):
+            result = archive.ask(question)
+        answer = result.get("answer") if isinstance(result, dict) else None
+        if not isinstance(answer, str) or not answer.strip():
+            raise RuntimeError("The model provider returned an invalid answer.")
+        sources = map_sources(result.get("context"))
+        st.session_state.messages.append({"role": "assistant", "content": answer, "sources": sources})
+    except RuntimeError as exc:
+        st.session_state.messages.append({"role": "assistant", "content": str(exc), "sources": []})
+    except Exception:
+        st.session_state.messages.append(
+            {
+                "role": "assistant",
+                "content": "The model provider could not complete the answer. Please try again shortly.",
+                "sources": [],
+            }
+        )
+    st.rerun()
