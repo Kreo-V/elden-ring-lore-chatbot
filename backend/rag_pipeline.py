@@ -29,6 +29,41 @@ class BaselineConfig:
 BASELINE = BaselineConfig()
 
 
+@dataclass(frozen=True)
+class ProductionConfig:
+    """Conversation-aware settings for the deployed chatbot."""
+
+    chunk_size: int = 800
+    chunk_overlap: int = 120
+    retriever_k: int = 6
+    retriever_fetch_k: int = 18
+    retriever_lambda_mult: float = 0.65
+    history_message_limit: int = 8
+    contextualize_prompt: str = (
+        "Given the conversation history and the latest user question, rewrite the "
+        "question as a concise standalone search query for the Elden Ring lore archive. "
+        "Resolve pronouns and references such as 'her', 'the second one', or 'that event' "
+        "using the conversation history. Preserve the user's meaning and named entities. "
+        "Do not answer the question. If it is already standalone, return it unchanged."
+    )
+    system_prompt: str = (
+        "You are a specialized Elden Ring lore archive assistant.\n"
+        "Answer strictly using factual support from the retrieved PDF context below. "
+        "Conversation history may resolve references, but it is not factual evidence.\n"
+        "Present established biographical facts first for identity questions. Preserve "
+        "the source's level of certainty: label theories, speculation, and uncertain "
+        "claims clearly, especially when the context uses words such as 'theory', "
+        "'possibly', 'probably', 'may', or 'speculate'. Never state those claims as canon.\n"
+        "If passages conflict, explain the disagreement briefly. Do not output HTML "
+        "entities. If the answer cannot be found in the context, reply exactly: "
+        "'I cannot answer based on the provided domain data.'\n\n"
+        "Context:\n{context}"
+    )
+
+
+PRODUCTION = ProductionConfig()
+
+
 def validate_corpus(pdf_data_dir: Path, expected_pdf_names: tuple[str, ...]) -> None:
     if not pdf_data_dir.is_dir():
         raise FileNotFoundError("Configured PDF data directory does not exist.")
@@ -53,11 +88,11 @@ def build_rag_chain(
 
     # Imports stay local so the health endpoint and wrapper tests can run without
     # loading model weights or initializing Chroma.
-    from langchain_classic.chains import create_retrieval_chain
+    from langchain_classic.chains import create_history_aware_retriever, create_retrieval_chain
     from langchain_classic.chains.combine_documents import create_stuff_documents_chain
     from langchain_community.document_loaders import DirectoryLoader, PyPDFLoader
     from langchain_community.vectorstores import Chroma
-    from langchain_core.prompts import ChatPromptTemplate
+    from langchain_core.prompts import ChatPromptTemplate, MessagesPlaceholder
     from langchain_groq import ChatGroq
     from langchain_huggingface import HuggingFaceEmbeddings
     from langchain_text_splitters import RecursiveCharacterTextSplitter
@@ -71,22 +106,45 @@ def build_rag_chain(
     raw_documents = loader.load()
 
     text_splitter = RecursiveCharacterTextSplitter(
-        chunk_size=BASELINE.chunk_size,
-        chunk_overlap=BASELINE.chunk_overlap,
+        chunk_size=PRODUCTION.chunk_size,
+        chunk_overlap=PRODUCTION.chunk_overlap,
     )
     documents = text_splitter.split_documents(raw_documents)
 
     embeddings = HuggingFaceEmbeddings(model_name=BASELINE.embedding_model)
     vectorstore = Chroma.from_documents(documents=documents, embedding=embeddings)
-    retriever = vectorstore.as_retriever(search_kwargs={"k": BASELINE.retriever_k})
+    retriever = vectorstore.as_retriever(
+        search_type="mmr",
+        search_kwargs={
+            "k": PRODUCTION.retriever_k,
+            "fetch_k": PRODUCTION.retriever_fetch_k,
+            "lambda_mult": PRODUCTION.retriever_lambda_mult,
+        },
+    )
 
     llm = ChatGroq(
         model_name=BASELINE.groq_model,
         temperature=BASELINE.temperature,
         api_key=groq_api_key,
     )
+    contextualize_prompt = ChatPromptTemplate.from_messages(
+        [
+            ("system", PRODUCTION.contextualize_prompt),
+            MessagesPlaceholder("chat_history", optional=True),
+            ("human", "{input}"),
+        ]
+    )
+    history_aware_retriever = create_history_aware_retriever(
+        llm,
+        retriever,
+        contextualize_prompt,
+    )
     prompt = ChatPromptTemplate.from_messages(
-        [("system", BASELINE.system_prompt), ("human", "{input}")]
+        [
+            ("system", PRODUCTION.system_prompt),
+            MessagesPlaceholder("chat_history", optional=True),
+            ("human", "{input}"),
+        ]
     )
     combine_docs_chain = create_stuff_documents_chain(llm, prompt)
-    return create_retrieval_chain(retriever, combine_docs_chain)
+    return create_retrieval_chain(history_aware_retriever, combine_docs_chain)

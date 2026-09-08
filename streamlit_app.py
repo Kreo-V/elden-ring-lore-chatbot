@@ -3,13 +3,14 @@ from __future__ import annotations
 import os
 import threading
 import time
+import uuid
 from collections import deque
 from pathlib import Path
 from typing import Any
 
 import streamlit as st
 
-from backend.rag_pipeline import build_rag_chain
+from backend.rag_pipeline import PRODUCTION, build_rag_chain
 from backend.settings import settings
 
 
@@ -30,7 +31,7 @@ class HostedArchive:
         self.lock = threading.Lock()
         self.recent_requests: deque[float] = deque()
 
-    def ask(self, question: str) -> dict[str, Any]:
+    def ask(self, question: str, chat_history: list[tuple[str, str]] | None = None) -> dict[str, Any]:
         with self.lock:
             now = time.monotonic()
             while self.recent_requests and now - self.recent_requests[0] >= 60:
@@ -38,7 +39,7 @@ class HostedArchive:
             if len(self.recent_requests) >= self.requests_per_minute:
                 raise RuntimeError("The archive is receiving too many questions. Please wait a minute.")
             self.recent_requests.append(now)
-            return self.chain.invoke({"input": question})
+            return self.chain.invoke({"input": question, "chat_history": chat_history or []})
 
 
 def get_secret(name: str) -> str | None:
@@ -87,6 +88,26 @@ def render_sources(sources: list[dict[str, object]]) -> None:
         for source in sources:
             page = f" · page {source['page']}" if source.get("page") else ""
             st.caption(f"{source['document']}{page}")
+
+
+def build_chat_history(messages: list[dict[str, Any]]) -> list[tuple[str, str]]:
+    """Convert recent successful UI turns into LangChain chat messages."""
+
+    history: list[tuple[str, str]] = []
+    for message in messages:
+        if message.get("is_error"):
+            continue
+        role = "human" if message.get("role") == "user" else "ai"
+        content = message.get("content")
+        if isinstance(content, str) and content.strip():
+            history.append((role, content.strip()))
+    return history[-PRODUCTION.history_message_limit :]
+
+
+def clean_model_answer(answer: str) -> str:
+    """Remove common encoded-space artifacts without altering Markdown."""
+
+    return answer.replace("&#x20;", " ").replace("&#32;", " ").strip()
 
 
 st.set_page_config(
@@ -191,10 +212,10 @@ st.markdown(
         transform: translateY(-7px);
     }
     .status-pill::before { content: ""; display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: #d1bc72; box-shadow: 0 0 10px #d1bc72; margin-right: .55rem; }
-    .st-key-clear_chat button {
+    .st-key-clear_chat .stButton > button {
+        width: 100%;
         min-height: 42px;
-        border-radius: 999px !important;
-        margin-top: 0;
+        border-radius: 999px;
     }
     .st-key-chat_panel {
         height: calc(100vh - 134px);
@@ -394,8 +415,13 @@ except Exception:
     st.error("The lore archive could not initialize. The owner can inspect the private app logs.")
     st.stop()
 
-if "messages" not in st.session_state:
+thread_id = str(st.query_params.get("thread", "default"))
+if st.session_state.get("active_thread_id") != thread_id:
     st.session_state.messages = []
+    st.session_state.active_thread_id = thread_id
+elif "messages" not in st.session_state:
+    st.session_state.messages = []
+next_thread_id = uuid.uuid4().hex
 
 header_left, header_status, header_action = st.columns([7, 1.15, 1.05], vertical_alignment="center")
 with header_left:
@@ -407,8 +433,14 @@ with header_status:
     st.markdown('<div class="status-pill">Archive ready</div>', unsafe_allow_html=True)
 with header_action:
     with st.container(key="clear_chat"):
-        if st.button("Clear chat", use_container_width=True):
+        if st.button(
+            "Clear chat",
+            key=f"clear_chat_button_{thread_id}",
+            use_container_width=True,
+        ):
             st.session_state.messages = []
+            st.session_state.active_thread_id = next_thread_id
+            st.query_params["thread"] = next_thread_id
             st.rerun()
 
 st.markdown('<div class="header-rule"></div>', unsafe_allow_html=True)
@@ -433,7 +465,7 @@ with left:
         for index, suggestion in enumerate(SUGGESTIONS):
             if suggestion_columns[index % 2].button(
                 suggestion,
-                key=f"suggestion-{index}",
+                key=f"suggestion-{thread_id}-{index}",
                 use_container_width=True,
             ):
                 suggested_question = suggestion
@@ -463,6 +495,7 @@ with right:
             typed_question = st.chat_input(
                 "What became of Godwyn after the Night of Black Knives?",
                 max_chars=2000,
+                key=f"archive_chat_input_{thread_id}",
             )
             st.markdown(
                 '<div class="composer-help">Enter to send · Shift + Enter for a new line</div>',
@@ -471,23 +504,28 @@ with right:
 
 question = typed_question or suggested_question
 if question and (question := question.strip()):
+    chat_history = build_chat_history(st.session_state.messages)
     st.session_state.messages.append({"role": "user", "content": question})
     try:
         with st.spinner("Consulting the archive…"):
-            result = archive.ask(question)
+            result = archive.ask(question, chat_history)
         answer = result.get("answer") if isinstance(result, dict) else None
         if not isinstance(answer, str) or not answer.strip():
             raise RuntimeError("The model provider returned an invalid answer.")
+        answer = clean_model_answer(answer)
         sources = map_sources(result.get("context"))
         st.session_state.messages.append({"role": "assistant", "content": answer, "sources": sources})
     except RuntimeError as exc:
-        st.session_state.messages.append({"role": "assistant", "content": str(exc), "sources": []})
+        st.session_state.messages.append(
+            {"role": "assistant", "content": str(exc), "sources": [], "is_error": True}
+        )
     except Exception:
         st.session_state.messages.append(
             {
                 "role": "assistant",
                 "content": "The model provider could not complete the answer. Please try again shortly.",
                 "sources": [],
+                "is_error": True,
             }
         )
     st.rerun()

@@ -5,7 +5,7 @@ from pathlib import Path
 
 from pypdf import PdfReader
 
-from backend.rag_pipeline import BASELINE, validate_corpus
+from backend.rag_pipeline import BASELINE, PRODUCTION, validate_corpus
 from backend.settings import PROJECT_ROOT
 
 
@@ -37,6 +37,17 @@ def test_baseline_configuration_is_exact() -> None:
         "'I cannot answer based on the provided domain data.'\n\n"
         "Context:\n{context}"
     )
+
+
+def test_production_configuration_is_conversation_aware() -> None:
+    assert PRODUCTION.chunk_size == 800
+    assert PRODUCTION.chunk_overlap == 120
+    assert PRODUCTION.retriever_k == 6
+    assert PRODUCTION.retriever_fetch_k == 18
+    assert PRODUCTION.retriever_lambda_mult == 0.65
+    assert PRODUCTION.history_message_limit == 8
+    assert "standalone search query" in PRODUCTION.contextualize_prompt
+    assert "Never state those claims as canon" in PRODUCTION.system_prompt
 
 
 def test_exact_two_pdf_bytes_and_page_counts() -> None:
