@@ -225,10 +225,13 @@ st.markdown(
         letter-spacing: .1em;
         line-height: 1;
         text-transform: uppercase;
-        margin-bottom: .55rem;
     }
     [class*="st-key-message_user_"] .message-role { text-align: right; }
     [class*="st-key-message_assistant_"] .message-role { color: #c5a964; }
+    [class*="st-key-message_user_"] > div[data-testid="stElementContainer"]:first-child,
+    [class*="st-key-message_assistant_"] > div[data-testid="stElementContainer"]:first-child {
+        min-height: .8rem;
+    }
     [class*="st-key-message_user_"] > div[data-testid="stElementContainer"]:nth-child(2) {
         background: rgba(46,46,35,.72);
         border: 1px solid rgba(200,177,113,.26);
