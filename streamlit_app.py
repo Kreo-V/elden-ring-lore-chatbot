@@ -90,7 +90,7 @@ def render_sources(sources: list[dict[str, object]]) -> None:
 
 
 st.set_page_config(
-    page_title="The Lands Between · Lore Archives",
+    page_title="Elden Ring Lore Chatbot",
     page_icon="◈",
     layout="wide",
     initial_sidebar_state="collapsed",
@@ -110,8 +110,10 @@ st.markdown(
     [data-testid="stHeader"] { background: transparent; }
     [data-testid="stToolbar"] { visibility: hidden; }
     [data-testid="stMainBlockContainer"] {
-        max-width: 1412px;
-        padding: 0 0 1.2rem;
+        width: 100%;
+        max-width: 1548px;
+        box-sizing: border-box;
+        padding: 0 clamp(3rem, 4.4vw, 4.25rem) 1.2rem;
     }
     h1, h2, h3 { font-family: Georgia, "Times New Roman", serif !important; }
     p, label, .stCaption { color: #aaa38f; }
@@ -178,13 +180,22 @@ st.markdown(
         color: #a5c985;
         border: 1px solid rgba(200,177,113,.25);
         border-radius: 999px;
+        min-height: 42px;
         padding: .55rem .95rem;
+        display: flex;
+        align-items: center;
+        justify-content: center;
         width: fit-content;
         margin: 0 0 0 auto;
         font-size: .8rem;
+        transform: translateY(-7px);
     }
     .status-pill::before { content: ""; display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: #d1bc72; box-shadow: 0 0 10px #d1bc72; margin-right: .55rem; }
-    .st-key-clear_chat button { border-radius: 999px !important; margin-top: 0; }
+    .st-key-clear_chat button {
+        min-height: 42px;
+        border-radius: 999px !important;
+        margin-top: 0;
+    }
     .st-key-chat_panel {
         height: calc(100vh - 134px);
         min-height: max(580px, calc(100vh - 134px));
@@ -233,9 +244,16 @@ st.markdown(
         min-height: .8rem;
     }
     [class*="st-key-message_user_"] > div[data-testid="stElementContainer"]:nth-child(2) {
+        min-height: 54px;
+        box-sizing: border-box;
+        display: flex;
+        align-items: center;
         background: rgba(46,46,35,.72);
         border: 1px solid rgba(200,177,113,.26);
-        padding: .72rem 1rem;
+        padding: .75rem 1rem;
+    }
+    [class*="st-key-message_user_"] > div[data-testid="stElementContainer"]:nth-child(2) > div {
+        width: 100%;
     }
     [class*="st-key-message_user_"] > div[data-testid="stElementContainer"]:nth-child(2) p {
         margin: 0;
@@ -382,7 +400,7 @@ if "messages" not in st.session_state:
 header_left, header_status, header_action = st.columns([7, 1.15, 1.05], vertical_alignment="center")
 with header_left:
     st.markdown(
-        '<div class="masthead"><div class="sigil" aria-hidden="true"></div><div><div class="archive-kicker">Tarnished Records</div><div class="masthead-title">The Lands Between</div></div></div>',
+        '<div class="masthead"><div class="sigil" aria-hidden="true"></div><div><div class="archive-kicker">Tarnished Records</div><div class="masthead-title">Elden Ring Lore Chatbot</div></div></div>',
         unsafe_allow_html=True,
     )
 with header_status:
@@ -420,7 +438,7 @@ with left:
             ):
                 suggested_question = suggestion
         st.markdown(
-            '<div class="archive-footer">Unofficial academic project · 2 lore PDFs · 136 pages</div>',
+            '<div class="archive-footer">Prepared by Vince Gadin · Unofficial academic project · 2 lore PDFs · 136 pages</div>',
             unsafe_allow_html=True,
         )
 
