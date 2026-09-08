@@ -110,8 +110,8 @@ st.markdown(
     [data-testid="stHeader"] { background: transparent; }
     [data-testid="stToolbar"] { visibility: hidden; }
     [data-testid="stMainBlockContainer"] {
-        max-width: 1440px;
-        padding: 0 2.25rem 1.2rem;
+        max-width: 1412px;
+        padding: 0 0 1.2rem;
     }
     h1, h2, h3 { font-family: Georgia, "Times New Roman", serif !important; }
     p, label, .stCaption { color: #aaa38f; }
@@ -126,17 +126,18 @@ st.markdown(
         display: flex;
         align-items: center;
         gap: .95rem;
-        min-height: 80px;
+        min-height: 64px;
     }
     .sigil {
-        width: 42px;
-        height: 42px;
+        width: 44px;
+        height: 44px;
         border: 1px solid #8d7741;
         border-radius: 50%;
-        display: grid;
-        place-items: center;
-        color: #c8aa5f;
-        font-size: 1.45rem;
+        position: relative;
+        background:
+            linear-gradient(90deg, transparent 48.5%, #a98a43 49%, #a98a43 51%, transparent 51.5%),
+            linear-gradient(43deg, transparent 46%, #a98a43 47%, #a98a43 49%, transparent 50%) 50% 48% / 25px 25px no-repeat,
+            linear-gradient(-43deg, transparent 46%, #a98a43 47%, #a98a43 49%, transparent 50%) 50% 48% / 25px 25px no-repeat;
     }
     .masthead-title {
         color: #f0e7ce;
@@ -146,6 +147,7 @@ st.markdown(
         margin-top: .28rem;
     }
     .header-rule { border-top: 1px solid rgba(200,177,113,.2); margin-bottom: 3.35rem; }
+    .st-key-hero_column { padding-top: .5rem; }
     .hero-title {
         color: #f0e8d2;
         font-family: Georgia, "Times New Roman", serif;
@@ -166,37 +168,33 @@ st.markdown(
         color: #c7c0ab;
         border-block: 1px solid rgba(200,177,113,.22);
         padding: 1rem 0;
-        margin-top: 7.2rem;
+        margin-top: 10rem;
         font-size: .88rem;
         line-height: 1.55;
     }
     .archive-note span { color: #d7bd71; margin-right: .55rem; }
-    .thread-label { margin: 7.4rem 0 .65rem; }
+    .thread-label { margin: 10rem 0 .65rem; }
     .status-pill {
         color: #a5c985;
         border: 1px solid rgba(200,177,113,.25);
         border-radius: 999px;
         padding: .55rem .95rem;
         width: fit-content;
-        margin: 1.2rem 0 0 auto;
+        margin: 0 0 0 auto;
         font-size: .8rem;
     }
     .status-pill::before { content: ""; display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: #d1bc72; box-shadow: 0 0 10px #d1bc72; margin-right: .55rem; }
-    .st-key-clear_chat button { border-radius: 999px !important; margin-top: 1.2rem; }
+    .st-key-clear_chat button { border-radius: 999px !important; margin-top: 0; }
     .st-key-chat_panel {
-        height: min(72vh, 760px);
-        min-height: 580px;
+        height: calc(100vh - 134px);
+        min-height: max(580px, calc(100vh - 134px));
+        flex: 0 0 auto !important;
         overflow-y: auto;
         border: 1px solid rgba(200,177,113,.28) !important;
         border-radius: 0 !important;
-        background: rgba(18,20,16,.72);
-        padding: 1.15rem 1.5rem !important;
+        background: linear-gradient(180deg, rgba(29,31,25,.94), rgba(16,19,16,.96));
+        padding: .65rem 2.35rem 0 !important;
         scrollbar-color: #807047 #1b1d18;
-    }
-    .st-key-chat_panel > div[data-testid="stVerticalBlock"] {
-        min-height: calc(min(72vh, 760px) - 2.3rem);
-        display: flex;
-        flex-direction: column;
     }
     .st-key-chat_panel::before {
         content: "";
@@ -205,38 +203,130 @@ st.markdown(
         height: 38px;
         border-top: 1px solid #e8debe;
         border-left: 1px solid #e8debe;
-        margin-bottom: .35rem;
+        margin-bottom: .2rem;
     }
-    [data-testid="stChatMessage"] {
-        background: transparent;
-        border: 0;
-        border-bottom: 1px solid rgba(200,177,113,.2);
-        border-radius: 0;
-        padding: .7rem 0 1rem;
-        margin-bottom: .45rem;
+    [class*="st-key-message_user_"] {
+        width: 82%;
+        margin: .15rem 0 1.25rem auto;
+        gap: .35rem !important;
     }
-    [data-testid="stChatMessage"] [data-testid="stMarkdownContainer"] p,
-    [data-testid="stChatMessage"] [data-testid="stMarkdownContainer"] li {
+    [class*="st-key-message_assistant_"] {
+        width: 100%;
+        margin: .25rem 0 1.25rem;
+        padding-bottom: 1rem;
+        border-bottom: 1px solid rgba(200,177,113,.22);
+        gap: .35rem !important;
+    }
+    .message-role {
+        color: #b8ad8e;
+        font-family: Georgia, "Times New Roman", serif;
+        font-size: .75rem;
+        font-weight: 700;
+        letter-spacing: .1em;
+        line-height: 1;
+        text-transform: uppercase;
+        margin-bottom: .55rem;
+    }
+    [class*="st-key-message_user_"] .message-role { text-align: right; }
+    [class*="st-key-message_assistant_"] .message-role { color: #c5a964; }
+    [class*="st-key-message_user_"] > div[data-testid="stElementContainer"]:nth-child(2) {
+        background: rgba(46,46,35,.72);
+        border: 1px solid rgba(200,177,113,.26);
+        padding: .72rem 1rem;
+    }
+    [class*="st-key-message_user_"] > div[data-testid="stElementContainer"]:nth-child(2) p {
+        margin: 0;
+    }
+    [class*="st-key-message_user_"] [data-testid="stMarkdownContainer"] p,
+    [class*="st-key-message_assistant_"] [data-testid="stMarkdownContainer"] p,
+    [class*="st-key-message_assistant_"] [data-testid="stMarkdownContainer"] li {
         color: #ded7c3;
         font-size: 1rem;
         line-height: 1.65;
     }
-    [data-testid="stChatMessageAvatarUser"],
-    [data-testid="stChatMessageAvatarAssistant"] { display: none; }
+    [class*="st-key-message_assistant_"] [data-testid="stExpander"] {
+        border: 0;
+        border-radius: 0;
+        margin-top: .35rem;
+    }
+    [class*="st-key-message_assistant_"] [data-testid="stExpander"] summary {
+        color: #bda161;
+        padding-left: 0;
+    }
     .st-key-composer {
-        margin-top: auto;
         position: sticky;
-        bottom: -1.15rem;
+        bottom: 0;
         z-index: 3;
         background: #0b0d0b;
         border-top: 1px solid rgba(200,177,113,.2);
-        padding: 1rem 0 1.15rem;
+        margin-inline: -2.35rem;
+        padding: 1.05rem 2.35rem 1.15rem;
+    }
+    .st-key-chat_panel > [data-testid="stLayoutWrapper"]:has(.st-key-composer) {
+        margin-top: auto;
+        position: sticky;
+        bottom: 0;
+        z-index: 3;
     }
     .st-key-chat_panel [data-testid="stChatInput"] {
-        background: #0b0d0b;
-        border: 1px solid rgba(200,177,113,.3);
+        background: transparent;
+        border: 0;
         border-radius: 0;
-        margin-top: 1.2rem;
+        margin-top: .75rem;
+    }
+    .st-key-chat_panel [data-testid="stChatInput"] > div > div {
+        flex-direction: row;
+        align-items: stretch;
+        gap: .75rem;
+        background: transparent;
+        border: 0;
+        box-shadow: none;
+    }
+    .st-key-chat_panel [data-testid="stChatInput"] > div {
+        background: transparent;
+        border: 0;
+        box-shadow: none;
+        padding: 0;
+    }
+    .st-key-chat_panel [data-testid="stChatInput"] > div > div > div:first-child {
+        flex: 1 1 auto;
+    }
+    .st-key-chat_panel [data-testid="stChatInput"] > div > div > div:last-child {
+        flex: 0 0 108px;
+        width: 108px;
+    }
+    .st-key-chat_panel [data-testid="stChatInputTextArea"] {
+        min-height: 52px;
+        color: #ded7c3;
+        background: #121411;
+        border: 1px solid rgba(200,177,113,.32);
+        border-radius: 0;
+        padding: .95rem 1rem;
+    }
+    .st-key-chat_panel [data-testid="stChatInputSubmitButton"] {
+        width: 108px;
+        min-width: 108px;
+        height: 52px;
+        color: #17140d;
+        background: #c8aa64;
+        border-radius: 2px;
+        position: relative;
+    }
+    .st-key-chat_panel [data-testid="stChatInputSubmitButton"]::before {
+        content: "Send  ";
+        color: #17140d;
+        font-family: Georgia, "Times New Roman", serif;
+        font-size: 1rem;
+        font-weight: 700;
+    }
+    .st-key-chat_panel [data-testid="stChatInputSubmitButton"] svg {
+        width: 16px;
+        transform: rotate(45deg);
+    }
+    .composer-help {
+        color: #6f6b5d;
+        font-size: .72rem;
+        margin-top: .45rem;
     }
     .stButton > button {
         min-height: 2.55rem;
@@ -259,9 +349,12 @@ st.markdown(
     @media (max-width: 900px) {
         [data-testid="stMainBlockContainer"] { padding-inline: 1rem; }
         .header-rule { margin-bottom: 1.6rem; }
+        .st-key-hero_column { padding-top: 0; }
         .hero-title { max-width: none; font-size: clamp(3rem, 13vw, 4.8rem); }
         .archive-note, .thread-label { margin-top: 2rem; }
         .st-key-chat_panel { height: auto; min-height: 520px; margin-top: 1.5rem; }
+        .st-key-chat_panel > div[data-testid="stVerticalBlock"] { min-height: 500px; }
+        [class*="st-key-message_user_"] { width: 92%; }
     }
     </style>
     """,
@@ -286,7 +379,7 @@ if "messages" not in st.session_state:
 header_left, header_status, header_action = st.columns([7, 1.15, 1.05], vertical_alignment="center")
 with header_left:
     st.markdown(
-        '<div class="masthead"><div class="sigil">⌁</div><div><div class="archive-kicker">Tarnished Records</div><div class="masthead-title">The Lands Between</div></div></div>',
+        '<div class="masthead"><div class="sigil" aria-hidden="true"></div><div><div class="archive-kicker">Tarnished Records</div><div class="masthead-title">The Lands Between</div></div></div>',
         unsafe_allow_html=True,
     )
 with header_status:
@@ -299,33 +392,34 @@ with header_action:
 
 st.markdown('<div class="header-rule"></div>', unsafe_allow_html=True)
 
-left, right = st.columns([.35, .65], gap="large", vertical_alignment="top")
+left, right = st.columns([.325, .675], gap="large", vertical_alignment="top")
 suggested_question = None
 
 with left:
-    st.markdown('<div class="section-kicker">Lore Archives</div>', unsafe_allow_html=True)
-    st.markdown('<div class="hero-title">Seek<br>knowledge<br>from the<br>Lands<br>Between.</div>', unsafe_allow_html=True)
-    st.markdown(
-        '<div class="hero-copy">Ask about characters, events, factions, and the chronology contained in the two supplied lore PDFs.</div>',
-        unsafe_allow_html=True,
-    )
-    st.markdown(
-        '<div class="archive-note"><span>✦</span> Answers use retrieved passages from the local lore corpus.<br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Sources show PDF positions, not sentence-level citations.</div>',
-        unsafe_allow_html=True,
-    )
-    st.markdown('<div class="section-kicker thread-label">Begin with a thread</div>', unsafe_allow_html=True)
-    suggestion_columns = st.columns(2)
-    for index, suggestion in enumerate(SUGGESTIONS):
-        if suggestion_columns[index % 2].button(
-            suggestion,
-            key=f"suggestion-{index}",
-            use_container_width=True,
-        ):
-            suggested_question = suggestion
-    st.markdown(
-        '<div class="archive-footer">Unofficial academic project · 2 lore PDFs · 136 pages</div>',
-        unsafe_allow_html=True,
-    )
+    with st.container(key="hero_column"):
+        st.markdown('<div class="section-kicker">Lore Archives</div>', unsafe_allow_html=True)
+        st.markdown('<div class="hero-title">Seek<br>knowledge<br>from the<br>Lands<br>Between.</div>', unsafe_allow_html=True)
+        st.markdown(
+            '<div class="hero-copy">Ask about characters, events, factions, and the chronology contained in the two supplied lore PDFs.</div>',
+            unsafe_allow_html=True,
+        )
+        st.markdown(
+            '<div class="archive-note"><span>✦</span> Answers use retrieved passages from the local lore corpus.<br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Sources show PDF positions, not sentence-level citations.</div>',
+            unsafe_allow_html=True,
+        )
+        st.markdown('<div class="section-kicker thread-label">Begin with a thread</div>', unsafe_allow_html=True)
+        suggestion_columns = st.columns(2)
+        for index, suggestion in enumerate(SUGGESTIONS):
+            if suggestion_columns[index % 2].button(
+                suggestion,
+                key=f"suggestion-{index}",
+                use_container_width=True,
+            ):
+                suggested_question = suggestion
+        st.markdown(
+            '<div class="archive-footer">Unofficial academic project · 2 lore PDFs · 136 pages</div>',
+            unsafe_allow_html=True,
+        )
 
 with right:
     with st.container(key="chat_panel", border=True):
@@ -334,10 +428,13 @@ with right:
                 '<div style="min-height:390px;display:grid;place-items:center;color:#706b5d;font-family:Georgia,serif;font-size:1.15rem;letter-spacing:.08em;">THE ARCHIVE AWAITS A QUESTION</div>',
                 unsafe_allow_html=True,
             )
-        for message in st.session_state.messages:
-            with st.chat_message(message["role"]):
+        for index, message in enumerate(st.session_state.messages):
+            role = message["role"]
+            with st.container(key=f"message_{role}_{index}"):
+                label = "YOU" if role == "user" else "LORE ARCHIVE"
+                st.markdown(f'<div class="message-role">{label}</div>', unsafe_allow_html=True)
                 st.markdown(message["content"])
-                if message["role"] == "assistant":
+                if role == "assistant":
                     render_sources(message.get("sources", []))
 
         with st.container(key="composer"):
@@ -345,6 +442,10 @@ with right:
             typed_question = st.chat_input(
                 "What became of Godwyn after the Night of Black Knives?",
                 max_chars=2000,
+            )
+            st.markdown(
+                '<div class="composer-help">Enter to send · Shift + Enter for a new line</div>',
+                unsafe_allow_html=True,
             )
 
 question = typed_question or suggested_question
