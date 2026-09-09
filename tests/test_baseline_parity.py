@@ -5,7 +5,7 @@ from pathlib import Path
 
 from pypdf import PdfReader
 
-from backend.rag_pipeline import BASELINE, PRODUCTION, validate_corpus
+from backend.rag_pipeline import BASELINE, PRODUCTION, rank_retrieved_documents, validate_corpus
 from backend.settings import PROJECT_ROOT
 
 
@@ -43,14 +43,36 @@ def test_production_configuration_is_conversation_aware() -> None:
     assert PRODUCTION.chunk_size == 800
     assert PRODUCTION.chunk_overlap == 120
     assert PRODUCTION.retriever_k == 4
-    assert PRODUCTION.retriever_fetch_k == 12
-    assert PRODUCTION.retriever_lambda_mult == 0.85
+    assert PRODUCTION.retriever_candidate_k == 12
     assert PRODUCTION.history_message_limit == 6
     assert PRODUCTION.reasoning_effort == "low"
     assert PRODUCTION.max_answer_tokens == 700
     assert "standalone search query" in PRODUCTION.contextualize_prompt
     assert "Never state those claims as canon" in PRODUCTION.system_prompt
     assert "Respect section boundaries" in PRODUCTION.system_prompt
+
+
+def test_production_reranker_prefers_biography_over_theory() -> None:
+    from langchain_core.documents import Document
+
+    theory = Document(
+        page_content="A Theory on Radagon and Ranni\nThis is speculative. Radagon was created...",
+        metadata={"source": "lore.pdf", "page": 48},
+    )
+    biography = Document(
+        page_content="Previous subject\nRadagon of the Golden Order\nRadagon came from Leyndell.",
+        metadata={"source": "lore.pdf", "page": 31},
+    )
+
+    other_fact = Document(
+        page_content="Radagon later became the second Elden Lord.",
+        metadata={"source": "lore.pdf", "page": 6},
+    )
+    ranked = rank_retrieved_documents("Who is Radagon?", [theory, biography, other_fact], 2)
+
+    assert ranked[0].metadata["page"] == 31
+    assert ranked[0].page_content.startswith("Radagon of the Golden Order")
+    assert all("speculative" not in document.page_content for document in ranked)
 
 
 def test_exact_two_pdf_bytes_and_page_counts() -> None:

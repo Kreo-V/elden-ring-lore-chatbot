@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -36,8 +37,7 @@ class ProductionConfig:
     chunk_size: int = 800
     chunk_overlap: int = 120
     retriever_k: int = 4
-    retriever_fetch_k: int = 12
-    retriever_lambda_mult: float = 0.85
+    retriever_candidate_k: int = 12
     history_message_limit: int = 6
     reasoning_effort: str = "low"
     max_answer_tokens: int = 700
@@ -73,6 +73,103 @@ class ProductionConfig:
 PRODUCTION = ProductionConfig()
 
 
+_QUERY_STOPWORDS = {
+    "about",
+    "after",
+    "could",
+    "from",
+    "have",
+    "their",
+    "there",
+    "these",
+    "this",
+    "what",
+    "when",
+    "where",
+    "which",
+    "while",
+    "who",
+    "whose",
+    "were",
+    "with",
+}
+
+
+def rank_retrieved_documents(query: str, documents: list[Any], limit: int) -> list[Any]:
+    """Prefer direct biographies and trim text belonging to an adjacent section."""
+
+    query_words = re.findall(r"[A-Za-z][A-Za-z'-]+", query)
+    terms = {
+        word.lower()
+        for word in query_words
+        if len(word) >= 4 and word.lower() not in _QUERY_STOPWORDS
+    }
+    if terms & {"husband", "husbands", "spouse", "spouses"}:
+        terms.add("consort")
+    requests_theory = bool(terms & {"speculation", "speculative", "theory", "theories"})
+    subjects = [
+        word.lower()
+        for word in query_words
+        if word[:1].isupper() and word.lower() not in _QUERY_STOPWORDS
+    ]
+
+    ranked: list[tuple[bool, float, int, Any]] = []
+    for index, document in enumerate(documents):
+        content = str(getattr(document, "page_content", ""))
+        lowered = content.lower()
+        metadata = getattr(document, "metadata", {}) or {}
+        is_known_theory_page = (
+            Path(str(metadata.get("source", ""))).name == "elden_ring_lore_main.pdf"
+            and metadata.get("page") == 48
+        )
+        score = -index * 0.05
+        for term in terms:
+            position = lowered.find(term)
+            if position < 0:
+                continue
+            score += min(lowered.count(term), 3) * 1.5
+            if position <= 80:
+                score += 5
+            elif position <= 220:
+                score += 2
+            if re.search(rf"(?im)^\s*[^\n]{{0,24}}\b{re.escape(term)}\b", content):
+                score += 5
+        is_speculative = any(
+            marker in lowered
+            for marker in ("a theory on", "speculative", "take it with", "not especially likely")
+        ) or is_known_theory_page
+        if is_speculative:
+            score -= 7
+        ranked.append((is_speculative and not requests_theory, score, index, document))
+
+    selected: list[Any] = []
+    per_page: dict[tuple[str, object], int] = {}
+    for is_deprioritized, _, _, document in sorted(
+        ranked, key=lambda item: (item[0], -item[1], item[2])
+    ):
+        if is_deprioritized:
+            continue
+        metadata = getattr(document, "metadata", {}) or {}
+        page_key = (str(metadata.get("source", "")), metadata.get("page"))
+        if per_page.get(page_key, 0) >= 2:
+            continue
+
+        content = str(getattr(document, "page_content", ""))
+        lowered = content.lower()
+        positions = [lowered.find(subject) for subject in subjects if subject in lowered]
+        if positions:
+            first_subject = min(position for position in positions if position >= 0)
+            line_start = content.rfind("\n", 0, first_subject) + 1
+            if line_start > 0 and hasattr(document, "model_copy"):
+                document = document.model_copy(update={"page_content": content[line_start:]})
+
+        selected.append(document)
+        per_page[page_key] = per_page.get(page_key, 0) + 1
+        if len(selected) == limit:
+            break
+    return selected
+
+
 def validate_corpus(pdf_data_dir: Path, expected_pdf_names: tuple[str, ...]) -> None:
     if not pdf_data_dir.is_dir():
         raise FileNotFoundError("Configured PDF data directory does not exist.")
@@ -102,6 +199,7 @@ def build_rag_chain(
     from langchain_community.document_loaders import DirectoryLoader, PyPDFLoader
     from langchain_community.vectorstores import Chroma
     from langchain_core.prompts import ChatPromptTemplate, MessagesPlaceholder
+    from langchain_core.runnables import RunnableLambda
     from langchain_groq import ChatGroq
     from langchain_huggingface import HuggingFaceEmbeddings
     from langchain_text_splitters import RecursiveCharacterTextSplitter
@@ -122,13 +220,15 @@ def build_rag_chain(
 
     embeddings = HuggingFaceEmbeddings(model_name=BASELINE.embedding_model)
     vectorstore = Chroma.from_documents(documents=documents, embedding=embeddings)
-    retriever = vectorstore.as_retriever(
-        search_type="mmr",
-        search_kwargs={
-            "k": PRODUCTION.retriever_k,
-            "fetch_k": PRODUCTION.retriever_fetch_k,
-            "lambda_mult": PRODUCTION.retriever_lambda_mult,
-        },
+    candidate_retriever = vectorstore.as_retriever(
+        search_kwargs={"k": PRODUCTION.retriever_candidate_k},
+    )
+    retriever = RunnableLambda(
+        lambda query: rank_retrieved_documents(
+            query,
+            candidate_retriever.invoke(query),
+            PRODUCTION.retriever_k,
+        )
     )
 
     llm = ChatGroq(
@@ -142,9 +242,11 @@ def build_rag_chain(
     )
     contextualize_prompt = ChatPromptTemplate.from_messages(
         [
-            ("system", PRODUCTION.contextualize_prompt),
             MessagesPlaceholder("chat_history", optional=True),
-            ("human", "{input}"),
+            (
+                "human",
+                PRODUCTION.contextualize_prompt + "\n\nLatest question:\n{input}",
+            ),
         ]
     )
     history_aware_retriever = create_history_aware_retriever(
@@ -154,9 +256,11 @@ def build_rag_chain(
     )
     prompt = ChatPromptTemplate.from_messages(
         [
-            ("system", PRODUCTION.system_prompt),
             MessagesPlaceholder("chat_history", optional=True),
-            ("human", "{input}"),
+            (
+                "human",
+                PRODUCTION.system_prompt + "\n\nQuestion:\n{input}",
+            ),
         ]
     )
     combine_docs_chain = create_stuff_documents_chain(llm, prompt)
