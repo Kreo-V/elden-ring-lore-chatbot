@@ -49,6 +49,7 @@ def test_baseline_configuration_is_exact() -> None:
 
 
 def test_production_configuration_is_conversation_aware() -> None:
+    assert PRODUCTION.cache_version == "2026-09-ranni-retrieval-v2"
     assert PRODUCTION.chunk_size == 800
     assert PRODUCTION.chunk_overlap == 120
     assert PRODUCTION.retriever_k == 4

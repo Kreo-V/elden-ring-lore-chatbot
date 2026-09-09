@@ -34,6 +34,7 @@ BASELINE = BaselineConfig()
 class ProductionConfig:
     """Conversation-aware settings for the deployed chatbot."""
 
+    cache_version: str = "2026-09-ranni-retrieval-v2"
     chunk_size: int = 800
     chunk_overlap: int = 120
     retriever_k: int = 4

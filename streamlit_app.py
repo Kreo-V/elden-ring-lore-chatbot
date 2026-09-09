@@ -52,7 +52,9 @@ def get_secret(name: str) -> str | None:
 
 
 @st.cache_resource(show_spinner=False)
-def load_archive(_api_key: str) -> HostedArchive:
+def load_archive(_api_key: str, pipeline_version: str) -> HostedArchive:
+    if not pipeline_version:
+        raise ValueError("The production pipeline cache version is required.")
     chain = build_rag_chain(
         settings.pdf_data_dir,
         settings.expected_pdf_names,
@@ -405,7 +407,7 @@ if not api_key:
 
 try:
     with st.spinner("Opening the archive and indexing 136 pages…"):
-        archive = load_archive(api_key)
+        archive = load_archive(api_key, PRODUCTION.cache_version)
 except Exception:
     st.error("The lore archive could not initialize. The owner can inspect the private app logs.")
     st.stop()
