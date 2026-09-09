@@ -40,7 +40,7 @@ class ProductionConfig:
     retriever_candidate_k: int = 12
     history_message_limit: int = 6
     reasoning_effort: str = "low"
-    max_answer_tokens: int = 420
+    max_answer_tokens: int = 260
     contextualize_prompt: str = (
         "Given the conversation history and the latest user question, rewrite the "
         "question as a concise standalone search query for the Elden Ring lore archive. "
@@ -74,6 +74,14 @@ class ProductionConfig:
         "entities. If the answer cannot be found in the context, reply exactly: "
         "'I cannot answer based on the provided domain data.'\n\n"
         "Context:\n{context}"
+    )
+    response_style_prompt: str = (
+        "OUTPUT CONTRACT (mandatory): Unless the user explicitly requests a list, table, "
+        "comparison, or multiple named items, return exactly one plain paragraph containing "
+        "two to five sentences and no more than 110 words. Do not use a Markdown heading, "
+        "title, label, bullets, numbering, or table. Do not end with a statement about the "
+        "provided context or sources. State the direct answer in the first sentence. If a list "
+        "is explicitly requested, keep it brief and omit any generic heading or disclaimer."
     )
 
 
@@ -266,7 +274,10 @@ def build_rag_chain(
             MessagesPlaceholder("chat_history", optional=True),
             (
                 "human",
-                PRODUCTION.system_prompt + "\n\nQuestion:\n{input}",
+                PRODUCTION.system_prompt
+                + "\n\n"
+                + PRODUCTION.response_style_prompt
+                + "\n\nQuestion:\n{input}",
             ),
         ]
     )
