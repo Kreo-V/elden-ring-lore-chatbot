@@ -46,10 +46,12 @@ def test_production_configuration_is_conversation_aware() -> None:
     assert PRODUCTION.retriever_candidate_k == 12
     assert PRODUCTION.history_message_limit == 6
     assert PRODUCTION.reasoning_effort == "low"
-    assert PRODUCTION.max_answer_tokens == 700
+    assert PRODUCTION.max_answer_tokens == 420
     assert "standalone search query" in PRODUCTION.contextualize_prompt
     assert "Never state those claims as canon" in PRODUCTION.system_prompt
     assert "Respect section boundaries" in PRODUCTION.system_prompt
+    assert "one short paragraph of two to five sentences" in PRODUCTION.system_prompt
+    assert "Never use headings such as 'Biographical Facts'" in PRODUCTION.system_prompt
 
 
 def test_production_reranker_prefers_biography_over_theory() -> None:
