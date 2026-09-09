@@ -92,8 +92,16 @@ _QUERY_STOPWORDS = {
     "about",
     "after",
     "could",
+    "does",
+    "doing",
     "from",
     "have",
+    "help",
+    "into",
+    "just",
+    "know",
+    "please",
+    "tell",
     "their",
     "there",
     "these",
@@ -109,29 +117,117 @@ _QUERY_STOPWORDS = {
     "with",
 }
 
+_HISTORY_REFERENCE = re.compile(
+    r"\b(?:he|she|him|her|hers|his|they|them|their|theirs|it|its|this|that|"
+    r"these|those|former|latter|first one|second one|third one|the one|the ones)\b",
+    re.IGNORECASE,
+)
+
+
+def normalize_user_question(question: str) -> str:
+    """Turn a bare archive subject into an explicit identity question."""
+
+    stripped = question.strip()
+    if not stripped:
+        return stripped
+    words = re.findall(r"[A-Za-z][A-Za-z'-]+", stripped)
+    interrogatives = {"how", "what", "when", "where", "which", "who", "why"}
+    if 1 <= len(words) <= 3 and not ({word.lower() for word in words} & interrogatives):
+        return f"Who or what is {' '.join(words)}?"
+    return stripped
+
+
+def requires_history_context(question: str) -> bool:
+    """Use chat history only when the question contains a genuine back-reference."""
+
+    stripped = question.strip()
+    if not stripped:
+        return False
+    if _HISTORY_REFERENCE.search(stripped):
+        return True
+    return stripped.lower().rstrip("?.!") in {
+        "how so",
+        "why",
+        "why not",
+        "what happened next",
+        "and then",
+    }
+
+
+def prepare_chain_input(payload: dict[str, Any]) -> dict[str, Any]:
+    """Normalize bare names and isolate standalone questions from prior turns."""
+
+    prepared = dict(payload)
+    question = str(prepared.get("input", ""))
+    prepared["input"] = normalize_user_question(question)
+    if not requires_history_context(question):
+        prepared["chat_history"] = []
+    return prepared
+
+
+def query_focus_terms(query: str) -> list[str]:
+    """Return meaningful lowercase terms, including names typed in lowercase."""
+
+    words = re.findall(r"[A-Za-z][A-Za-z'-]+", query)
+    return list(
+        dict.fromkeys(
+            re.sub(r"(?:'s|s')$", "", word.lower())
+            for word in words
+            if len(word) >= 4 and word.lower() not in _QUERY_STOPWORDS
+        )
+    )
+
+
+def merge_retrieval_candidates(
+    query: str,
+    semantic_documents: list[Any],
+    corpus_documents: list[Any],
+) -> list[Any]:
+    """Add exact-name corpus matches so ANN variance cannot hide a biography."""
+
+    focus_terms = query_focus_terms(query)
+    exact_documents = [
+        document
+        for document in corpus_documents
+        if focus_terms
+        and any(
+            re.search(rf"\b{re.escape(term)}\b", str(document.page_content), re.IGNORECASE)
+            for term in focus_terms
+        )
+    ]
+
+    merged: list[Any] = []
+    seen: set[tuple[str, object, str]] = set()
+    for document in [*exact_documents, *semantic_documents]:
+        metadata = getattr(document, "metadata", {}) or {}
+        key = (
+            str(metadata.get("source", "")),
+            metadata.get("page"),
+            str(getattr(document, "page_content", "")),
+        )
+        if key not in seen:
+            seen.add(key)
+            merged.append(document)
+    return merged
+
 
 def rank_retrieved_documents(query: str, documents: list[Any], limit: int) -> list[Any]:
     """Prefer direct biographies and trim text belonging to an adjacent section."""
 
-    query_words = re.findall(r"[A-Za-z][A-Za-z'-]+", query)
-    terms = {
-        word.lower()
-        for word in query_words
-        if len(word) >= 4 and word.lower() not in _QUERY_STOPWORDS
-    }
+    terms = set(query_focus_terms(query))
     if terms & {"husband", "husbands", "spouse", "spouses"}:
         terms.add("consort")
     requests_theory = bool(terms & {"speculation", "speculative", "theory", "theories"})
-    subjects = [
-        word.lower()
-        for word in query_words
-        if word[:1].isupper() and word.lower() not in _QUERY_STOPWORDS
-    ]
+    subjects = query_focus_terms(query)
+    is_identity_query = bool(
+        re.match(r"^\s*(?:who|what)(?:\s+or\s+(?:who|what))?\s+(?:is|are|was|were)\b", query, re.I)
+    )
 
     ranked: list[tuple[bool, float, int, Any]] = []
     for index, document in enumerate(documents):
         content = str(getattr(document, "page_content", ""))
         lowered = content.lower()
+        compact = re.sub(r"\s+", " ", content).strip()
         metadata = getattr(document, "metadata", {}) or {}
         is_known_theory_page = (
             Path(str(metadata.get("source", ""))).name == "elden_ring_lore_main.pdf"
@@ -149,6 +245,16 @@ def rank_retrieved_documents(query: str, documents: list[Any], limit: int) -> li
                 score += 2
             if re.search(rf"(?im)^\s*[^\n]{{0,24}}\b{re.escape(term)}\b", content):
                 score += 5
+        if is_identity_query:
+            for subject in subjects:
+                identity_pattern = (
+                    rf"\b{re.escape(subject)}\b(?:\s+the\s+[a-z'-]+)?\s+"
+                    r"(?:daughter|son|child|queen|king|princess|prince|demigod|empyrean|"
+                    r"consort|warrior|sorcerer|witch|lord)\b"
+                )
+                if re.search(identity_pattern, compact, re.IGNORECASE):
+                    score += 20
+                    break
         is_speculative = any(
             marker in lowered
             for marker in ("a theory on", "speculative", "take it with", "not especially likely")
@@ -238,13 +344,21 @@ def build_rag_chain(
     candidate_retriever = vectorstore.as_retriever(
         search_kwargs={"k": PRODUCTION.retriever_candidate_k},
     )
-    retriever = RunnableLambda(
-        lambda query: rank_retrieved_documents(
-            query,
-            candidate_retriever.invoke(query),
+    def retrieve_ranked(query: str) -> list[Any]:
+        normalized_query = normalize_user_question(query)
+        semantic_documents = candidate_retriever.invoke(normalized_query)
+        candidates = merge_retrieval_candidates(
+            normalized_query,
+            semantic_documents,
+            documents,
+        )
+        return rank_retrieved_documents(
+            normalized_query,
+            candidates,
             PRODUCTION.retriever_k,
         )
-    )
+
+    retriever = RunnableLambda(retrieve_ranked)
 
     llm = ChatGroq(
         model_name=BASELINE.groq_model,
@@ -282,4 +396,5 @@ def build_rag_chain(
         ]
     )
     combine_docs_chain = create_stuff_documents_chain(llm, prompt)
-    return create_retrieval_chain(history_aware_retriever, combine_docs_chain)
+    chain = create_retrieval_chain(history_aware_retriever, combine_docs_chain)
+    return RunnableLambda(prepare_chain_input) | chain

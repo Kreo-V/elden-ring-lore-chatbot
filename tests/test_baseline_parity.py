@@ -5,7 +5,16 @@ from pathlib import Path
 
 from pypdf import PdfReader
 
-from backend.rag_pipeline import BASELINE, PRODUCTION, rank_retrieved_documents, validate_corpus
+from backend.rag_pipeline import (
+    BASELINE,
+    PRODUCTION,
+    merge_retrieval_candidates,
+    normalize_user_question,
+    prepare_chain_input,
+    rank_retrieved_documents,
+    requires_history_context,
+    validate_corpus,
+)
 from backend.settings import PROJECT_ROOT
 
 
@@ -77,6 +86,61 @@ def test_production_reranker_prefers_biography_over_theory() -> None:
     assert ranked[0].metadata["page"] == 31
     assert ranked[0].page_content.startswith("Radagon of the Golden Order")
     assert all("speculative" not in document.page_content for document in ranked)
+
+
+def test_lowercase_identity_query_keeps_the_subject_in_focus() -> None:
+    from langchain_core.documents import Document
+
+    biography = Document(
+        page_content="Previous subject\nRanni\nthe\nWitch\nDaughter\nof\nRennala\nand\nRadagon.",
+        metadata={"source": "lore.pdf", "page": 38},
+    )
+    unrelated = Document(
+        page_content="A source list that happens to mention Ranni once.",
+        metadata={"source": "timeline.pdf", "page": 35},
+    )
+
+    ranked = rank_retrieved_documents("Who is ranni?", [unrelated, biography], 1)
+
+    assert ranked[0].metadata["page"] == 38
+    assert " ".join(ranked[0].page_content.split()).startswith("Ranni the Witch")
+
+
+def test_exact_name_pass_recovers_a_biography_missing_from_vector_candidates() -> None:
+    from langchain_core.documents import Document
+
+    weak_semantic_match = Document(
+        page_content="The player becomes a lunar consort.",
+        metadata={"source": "timeline.pdf", "page": 28},
+    )
+    biography = Document(
+        page_content="Ranni the Witch\nDaughter of Rennala and Radagon, Carian princess.",
+        metadata={"source": "main.pdf", "page": 38},
+    )
+
+    merged = merge_retrieval_candidates(
+        "Who is ranni?",
+        [weak_semantic_match],
+        [weak_semantic_match, biography],
+    )
+    ranked = rank_retrieved_documents("Who is ranni?", merged, 1)
+
+    assert ranked == [biography]
+
+
+def test_history_is_reserved_for_actual_follow_up_questions() -> None:
+    history = [("human", "Who is Marika?"), ("ai", "Marika is the reigning god.")]
+
+    standalone = prepare_chain_input({"input": "Who is ranni?", "chat_history": history})
+    follow_up = prepare_chain_input({"input": "Who is her mother?", "chat_history": history})
+
+    assert requires_history_context("Who is ranni?") is False
+    assert standalone["chat_history"] == []
+    assert follow_up["chat_history"] == history
+
+
+def test_bare_character_name_becomes_an_identity_question() -> None:
+    assert normalize_user_question("Ranni") == "Who or what is Ranni?"
 
 
 def test_exact_two_pdf_bytes_and_page_counts() -> None:
