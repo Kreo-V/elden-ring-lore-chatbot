@@ -35,16 +35,21 @@ class ProductionConfig:
 
     chunk_size: int = 800
     chunk_overlap: int = 120
-    retriever_k: int = 6
-    retriever_fetch_k: int = 18
-    retriever_lambda_mult: float = 0.65
-    history_message_limit: int = 8
+    retriever_k: int = 4
+    retriever_fetch_k: int = 12
+    retriever_lambda_mult: float = 0.85
+    history_message_limit: int = 6
+    reasoning_effort: str = "low"
+    max_answer_tokens: int = 700
     contextualize_prompt: str = (
         "Given the conversation history and the latest user question, rewrite the "
         "question as a concise standalone search query for the Elden Ring lore archive. "
         "Resolve pronouns and references such as 'her', 'the second one', or 'that event' "
         "using the conversation history. Preserve the user's meaning and named entities. "
-        "Do not answer the question. If it is already standalone, return it unchanged."
+        "For short identity or relationship questions, add useful archive terms such as "
+        "titles, consort, spouse, first or second Elden Lord when they are strongly implied. "
+        "Do not answer the question or invent uncertain details; output only the search query. "
+        "If the question is already standalone, return it unchanged."
     )
     system_prompt: str = (
         "You are a specialized Elden Ring lore archive assistant.\n"
@@ -54,6 +59,10 @@ class ProductionConfig:
         "the source's level of certainty: label theories, speculation, and uncertain "
         "claims clearly, especially when the context uses words such as 'theory', "
         "'possibly', 'probably', 'may', or 'speculate'. Never state those claims as canon.\n"
+        "Respect section boundaries inside a retrieved passage. Text before a new character "
+        "heading belongs to the previous subject; never transfer its actions or traits to the "
+        "named character. Attribute a claim only when the passage explicitly connects it to "
+        "that character. Prefer a dedicated biographical section over a theory section. "
         "If passages conflict, explain the disagreement briefly. Do not output HTML "
         "entities. If the answer cannot be found in the context, reply exactly: "
         "'I cannot answer based on the provided domain data.'\n\n"
@@ -126,6 +135,10 @@ def build_rag_chain(
         model_name=BASELINE.groq_model,
         temperature=BASELINE.temperature,
         api_key=groq_api_key,
+        reasoning_effort=PRODUCTION.reasoning_effort,
+        model_kwargs={"include_reasoning": False},
+        max_tokens=PRODUCTION.max_answer_tokens,
+        max_retries=4,
     )
     contextualize_prompt = ChatPromptTemplate.from_messages(
         [
