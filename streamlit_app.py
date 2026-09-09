@@ -11,6 +11,7 @@ from typing import Any
 import streamlit as st
 
 from backend.rag_pipeline import PRODUCTION, build_rag_chain
+from backend.response_formatting import format_chat_answer
 from backend.settings import settings
 
 
@@ -102,12 +103,6 @@ def build_chat_history(messages: list[dict[str, Any]]) -> list[tuple[str, str]]:
         if isinstance(content, str) and content.strip():
             history.append((role, content.strip()))
     return history[-PRODUCTION.history_message_limit :]
-
-
-def clean_model_answer(answer: str) -> str:
-    """Remove common encoded-space artifacts without altering Markdown."""
-
-    return answer.replace("&#x20;", " ").replace("&#32;", " ").strip()
 
 
 st.set_page_config(
@@ -512,7 +507,7 @@ if question and (question := question.strip()):
         answer = result.get("answer") if isinstance(result, dict) else None
         if not isinstance(answer, str) or not answer.strip():
             raise RuntimeError("The model provider returned an invalid answer.")
-        answer = clean_model_answer(answer)
+        answer = format_chat_answer(answer, question)
         sources = map_sources(result.get("context"))
         st.session_state.messages.append({"role": "assistant", "content": answer, "sources": sources})
     except RuntimeError as exc:
