@@ -1,88 +1,207 @@
-# The Lands Between - Lore Archives
+# The Lands Between — Elden Ring Lore Chatbot
 
-A responsive FastAPI chatbot that preserves the supplied Elden Ring RAG pipeline and serves its frontend and API from one origin.
+A personal academic project by **Vince Gadin**, exploring enhanced retrieval-augmented generation (RAG), conversation-aware search, character roleplay, and local voice conversion through an unofficial Elden Ring lore companion.
 
-## What is included
+Ask about the characters, factions, and history of the Lands Between. The application searches a fixed collection of **two lore PDFs (136 pages)** and uses retrieved passages to generate an explanation. Choose a neutral archivist, Ranni, or Melina; inspect retrieved source pages; save and name conversations; and optionally listen to character-style voices on Windows.
 
-- Unmodified source notebooks under `baseline/`.
-- The exact two lore PDFs under `data/pdfs/` (136 pages total).
-- A faithful Cells 3-6 extraction in `backend/rag_pipeline.py`; only the Colab path changed.
-- One-process initialization, one RAG worker thread, bounded request timeout, local single-process rate limiting, safe errors, readiness checks, and display-only source deduplication.
-- An accessible browser chat with safe text rendering and in-memory transcript display.
+This is an inference application, not a fine-tuned language model. It does not train a model on the PDFs or learn new facts from saved chats. The archive can contain interpretation or speculation, and generated answers can still be wrong.
 
-Keep the repository private unless redistribution of the two lore PDFs is authorized. The PDFs are never mounted as public files.
+## Features
 
-## Local setup
+- **Enhanced RAG:** semantic retrieval, exact-term candidate expansion, deterministic lexical reranking, and section-aware passage trimming.
+- **Follow-up questions:** recent successful exchanges help resolve references without using conversation history as factual evidence.
+- **Character behavior:** Ranni uses measured, lightly archaic language; Melina uses gentle, reflective guidance. Both use the same archive.
+- **Optional local voices:** Windows speech synthesis followed by the supplied RVC character models.
+- **Saved conversations:** browser-local history, custom names, per-chat characters, retries, and deletion with confirmation.
+- **Responsive interface:** sliding overlay sidebar, character avatars, Navy & Gold / Black & Gold / Default themes, animated artwork, music controls, and a first-visit About card.
+- **FastAPI backend:** liveness/readiness endpoints, request validation, bounded requests, rate limiting, and safe client-facing errors.
 
-Use Python 3.12.14.
+## Architecture
+
+```mermaid
+flowchart TD
+    PDFs[Two lore PDFs] --> Load[Load pages and split text]
+    Load --> Embed[Local all-MiniLM-L6-v2 embeddings]
+    Embed --> Chroma[Chroma vector index]
+    User[Browser: question and optional recent history] --> API[FastAPI /api/chat]
+    API --> Query[Normalize question / resolve follow-up references]
+    Query --> Search[Semantic candidates + exact-term matches]
+    Chroma --> Search
+    Load --> Search
+    Search --> Rank[Lexical reranking and section trimming]
+    Rank --> Answer[Groq: gpt-oss-20b grounded answer]
+    Answer --> Persona[Optional character rewrite]
+    Persona --> UI[Answer + retrieved PDF page references]
+    UI --> History[Browser localStorage]
+    UI --> Voice[Optional Windows speech + local RVC]
+```
+
+The backend loads the corpus and builds the index once per application process. The browser and API share one origin. The model generating answers runs through **Groq**; PDF embedding and retrieval run on the application server. The optional voice worker is a separate local process.
+
+For a detailed walkthrough of the retrieval rules, prompts, failure cases, and model-call flow, see **[How the RAG pipeline works](docs/RAG_ARCHITECTURE.md)**.
+
+## Models and retrieval settings
+
+These values describe the current production pipeline in `backend/rag_pipeline.py`, rather than the original notebook baseline.
+
+| Component | Current configuration |
+| --- | --- |
+| Language model | `openai/gpt-oss-20b`, accessed through Groq |
+| Embedding model | `all-MiniLM-L6-v2`, loaded with HuggingFaceEmbeddings |
+| Vector store | Chroma, built from the supplied corpus at startup |
+| Text splitter | RecursiveCharacterTextSplitter |
+| Chunk size / overlap | 800 / 120 **characters**, not tokens |
+| Semantic candidates | 12, supplemented with exact-term corpus matches |
+| Final context | Up to 4 selected passages; at most 2 per PDF page |
+| Generation | Temperature 0, low reasoning effort, 260-token output cap |
+| Default answer style | Prompted to use 2–5 sentences and at most 110 words; not a guarantee |
+| Recent history | Up to 6 messages: 3 completed exchanges |
+| Character rewrite | Same Groq model, separate request, 320-token output cap |
+| Local voice | Supplied RanniV2 / Melina RVC v2 models, 48 kHz; Microsoft Zira base speech |
+
+## Run locally
+
+### Windows launcher
+
+1. Install Python 3.12 (the project pins Python 3.12.14).
+2. Clone this repository and open its folder.
+3. Double-click **`start_local.bat`**. It creates `.venv` if needed and installs missing dependencies.
+4. On first setup, edit the generated `.env` and set `GROQ_API_KEY` to your own Groq API key.
+5. Run the launcher again and open **http://localhost:8000**.
+
+Keep the server window open while chatting. Press Ctrl+C to stop the main server. Initial startup may take longer while the embedding model downloads and the corpus is indexed. Wait for **Archive ready**.
+
+### Manual setup
+
+Run from the repository root:
 
 ```powershell
 python -m venv .venv
 .\.venv\Scripts\Activate.ps1
 pip install -r requirements.txt
 Copy-Item .env.example .env
+# Edit .env and set GROQ_API_KEY before starting.
+uvicorn backend.main:app --host 127.0.0.1 --port 8000 --workers 1
 ```
 
-Edit `.env` locally and set `GROQ_API_KEY`. Never paste or commit the key. Start one worker from the repository root:
+On Linux/macOS, activate with `source .venv/bin/activate` and copy the environment template with `cp .env.example .env`. Text chat is portable; the current optional voice worker requires Windows.
+
+### Environment settings
+
+| Variable | Default / purpose |
+| --- | --- |
+| `GROQ_API_KEY` | Required server-side provider key |
+| `PDF_DATA_DIR` | `data/pdfs`; relative paths resolve from the project root |
+| `ALLOWED_ORIGINS` | Comma-separated allowed browser origins; localhost and 127.0.0.1 by default |
+| `REQUEST_TIMEOUT_SECONDS` | `90` seconds |
+| `REQUESTS_PER_MINUTE` | `12` per client IP per process in the FastAPI app |
+| `MAX_REQUEST_BYTES` | `8192` |
+
+The configured corpus must contain exactly `elden_ring_lore_main.pdf` and `elden_ring_lore_timeline.pdf`. They are read on the server and are not mounted as public frontend files.
+
+## Optional character voices
+
+Text roleplay and audio are separate features. Character chat works without the voice runtime.
+
+1. Complete the main Python setup first.
+2. Supply your own matching model pairs:
+
+```text
+data/voices/ranni/model.pth
+data/voices/ranni/model.index
+data/voices/melina/model.pth
+data/voices/melina/model.index
+```
+
+3. Ensure Windows has **Microsoft Zira Desktop** installed.
+4. Run **`setup_voice.bat`** to install the isolated `.voice-venv`, pinned RVC engine, and shared analysis models.
+5. Run **`start_local.bat`**. When installed, it starts the voice worker at `127.0.0.1:8010`.
+6. Choose Ranni or Melina and use **Listen as Ranni/Melina**, or enable **Read character replies aloud** in the sidebar.
+
+Zira synthesizes a base WAV offline. RVC changes its timbre using the selected character model and index. This is synthetic voice conversion, not playback of original game dialogue; accent and delivery still depend on the base speech. Conversion runs on CPU, can be slow, and permits one conversion at a time. Up to 50 generated WAV files are cached locally. The worker may stay running after the main server closes to reuse loaded models.
+
+**Voice weights, downloaded runtime files, and generated clips are intentionally excluded from Git.** A fresh clone requires the model pairs above. The Linux Docker image does not include this Windows voice engine. See `voice-server.log` for local worker errors.
+
+## Conversations, appearance, and audio
+
+Open the three-line menu for saved conversations. Use **New chat**, the **pencil icon** to name a chat, or the trash icon to delete it after confirmation. Custom names are retained when new messages arrive. Changing the selected character affects new replies; older messages retain their original identity.
+
+History and preferences live in browser `localStorage`, not a server account or cloud database. Return with the same browser profile and origin: `localhost` and `127.0.0.1` have separate storage. Clearing site data removes those saved chats. New chats have no earlier conversation context. Failed and interrupted turns remain visible but are excluded from the context sent to the model.
+
+The sidebar controls the theme, background motion, automatic character narration, and music. Background music defaults to 22% volume, ducks to 4.5% during character playback, and pauses in a hidden tab. Browsers may require a click before playback starts. Reduced-motion preferences pause the artwork animation by default.
+
+The **About** button beside Archive ready reopens the project explanation shown on a first visit.
+
+## API
+
+| Endpoint | Purpose |
+| --- | --- |
+| `GET /health` | Process liveness, independent of model readiness |
+| `GET /ready` | Readiness after corpus, embeddings, index, and chain initialization |
+| `POST /api/chat` | Generate a grounded answer with optional history and persona |
+| `GET /api/voices` | Availability of the local voice worker and models |
+| `POST /api/voice` | Request WAV audio for Ranni or Melina through the local worker |
+
+Example chat request:
+
+```json
+{
+  "question": "Who is Queen Marika?",
+  "persona": "archive",
+  "chat_history": []
+}
+```
+
+`persona` accepts `archive`, `ranni`, or `melina`. History contains alternating `{ "role": "user" | "assistant", "content": "..." }` messages representing completed exchanges, up to six messages. The response contains `answer`, `sources` (document name and one-based PDF page), and `request_id`.
+
+Questions are limited to 2,000 characters and the default request body limit is 8 KiB. Validation errors, unavailable archives, rate limits, provider failures, and timeouts produce distinct HTTP errors. The frontend provides friendly messages and retries.
+
+## Deployment
+
+The included **Dockerfile** builds the FastAPI frontend/API image, installs `requirements-cloud.txt`, and caches the embedding model during the build. It serves port 8080 by default and expects `GROQ_API_KEY` at runtime.
 
 ```powershell
-uvicorn backend.main:app --host 0.0.0.0 --port 8000 --workers 1
+docker build -t elden-ring-chatbot .
+docker run --rm -p 8080:8080 --env-file .env elden-ring-chatbot
 ```
 
-Open `http://localhost:8000`. `/health` reports process liveness; `/ready` becomes ready after both PDFs, embeddings, Chroma index, and the Groq chain initialize.
+For an AWS EC2 or other container deployment, use one application worker, supply secrets through the hosting environment, preserve access to the two PDFs, and use `/ready` to check successful initialization. The vector index is rebuilt at process startup. Memory and startup time should be measured on the target host; **2–4 GB RAM is a starting estimate for testing**, not a measured minimum or a free-tier guarantee. This repository does not provision AWS resources.
 
-## Tests
+`render.yaml` is an existing Render deployment template. The image can also be adapted to Cloud Run or other container hosts. Review provider-specific configuration and costs before deployment. The Windows voice engine is not part of these text-only cloud deployments.
+
+The alternative `streamlit_app.py` uses the shared RAG builder but has a separate Streamlit interface and session-based history; it does not include the complete custom frontend or the local character-audio controls.
+
+## Testing
 
 ```powershell
-pytest -q
+python -m pytest -q
+node --test tests/test_background_music.mjs tests/test_character_audio.mjs tests/test_chat_errors.mjs tests/test_conversation_history.mjs
 ```
 
-Wrapper tests use fakes and do not spend Groq quota. Complete the live notebook-versus-wrapper checks in `VALIDATION.md` once the private key is configured.
+Python tests cover the API, retrieval configuration and heuristics, formatting, persona behavior, and voice proxy. JavaScript tests cover browser history/context boundaries, custom names, audio behavior, music preferences, and error messages. Automated tests use fakes for provider calls and do not establish the factual accuracy of generated lore. See `VALIDATION.md` for live validation notes.
 
-## Render deployment
+## Repository guide
 
-1. Push this project to a private GitHub repository.
-2. Create a Render Python Web Service from that repository, or apply `render.yaml`.
-3. Set `GROQ_API_KEY` as a Render secret. Do not put it in the blueprint or frontend.
-4. Build with `pip install -r requirements.txt`.
-5. Start with `uvicorn backend.main:app --host 0.0.0.0 --port $PORT --workers 1`.
-6. Keep `PDF_DATA_DIR=./data/pdfs`. The measured one-worker initialization used about 643 MiB RSS, so the 512 MB Free and `0.5c-512mb` service plans are not sufficient without changing the forbidden baseline. `render.yaml` selects the 2 GB `1c-2g` plan; review current pricing before applying it.
-7. Use `/health` for the provider health check if cold initialization exceeds the grace period; separately require `/ready` before handover.
-8. Submit real questions from a private window, restart the service, and repeat before recording the public URL and deployed commit here.
+```text
+backend/                 FastAPI, retrieval pipeline, personas, voice proxy
+frontend/                HTML/CSS/JavaScript UI, avatars, artwork, music
+data/pdfs/               Fixed two-PDF lore corpus
+baseline/                Original academic notebooks
+docs/RAG_ARCHITECTURE.md  Detailed current-pipeline explanation
+voice/                   Optional Windows speech/RVC worker and installer
+tests/                   Python and JavaScript checks
+start_local.bat          Windows app launcher
+setup_voice.bat          Optional local voice setup
+Dockerfile               Text-chat container image
+.env.example             Environment template without real credentials
+```
 
-The Groq key owner is responsible for provider usage limits. The Render account owner is responsible for keeping the service available. The PDFs must remain reproducibly available from the private deployment source because runtime files are disposable.
+`BASELINE_PARITY.md` and the notebooks record earlier baseline work. The current enhanced pipeline intentionally differs in chunk sizes, retrieval, follow-up handling, prompts, and presentation; historical parity notes are not claims that the current production chain is unchanged.
 
-## Google Cloud Run deployment
+## Privacy, limitations, and attribution
 
-The included `Dockerfile` packages the existing FastAPI site for Cloud Run and
-caches the embedding model during the image build. Configure the service with:
+Questions, relevant recent context, retrieved passages, and character-rewrite answers are sent to **Groq** as needed to generate replies. Embeddings, retrieval, and optional voice conversion run locally on the server/computer. Initial model/runtime setup downloads dependencies from external providers. Browser history is not used to train the model.
 
-- 1 CPU and 1 GiB memory
-- minimum instances `0` and maximum instances `1`
-- container port `8080`
-- public access for a shareable website
-- `GROQ_API_KEY` supplied from Google Secret Manager
+Retrieved page references identify where supporting passages were found; they are **not verified sentence-level citations**. A second character rewrite can alter nuance despite its preservation prompt. The app has no user authentication or distributed quota control; its in-process rate limiter is suitable for a small demo, not a shared production quota system. A timed-out model task may continue in the background worker.
 
-Cloud Run can connect directly to the GitHub repository for automatic builds.
-Do not upload `.env`; it is excluded from both Git and Docker build contexts.
-The service URL remains stable, but a scaled-to-zero instance needs a short
-warm-up while the PDFs are indexed.
-
-## Free Streamlit Community Cloud deployment
-
-The root `streamlit_app.py` is the recommended no-billing deployment entry
-point. It preserves the same PDFs, chunking, embedding model, retriever, Groq
-model, temperature, and system prompt while providing a Streamlit-hosted chat.
-
-1. Push this project to a private GitHub repository.
-2. Sign in to Streamlit Community Cloud with GitHub and create an app from the
-   repository.
-3. Select `streamlit_app.py` as the entry point.
-4. In Advanced settings, add `GROQ_API_KEY = "..."` to Secrets. Never commit
-   `.env` or the key.
-5. Deploy and allow the first session to download the embedding model and index
-   the 136-page corpus. Sleeping apps repeat this warm-up when they wake.
-
-The public app is globally limited to 12 generated answers per minute to reduce
-accidental Groq quota exhaustion. The API key owner remains responsible for
-provider usage.
+This is an **unofficial fan and academic project**, not affiliated with FromSoftware or Bandai Namco. Elden Ring, character artwork, supplied music, lore documents, and third-party voice models retain their respective owners' rights. Their inclusion does not grant redistribution rights. Keep the repository private unless you have permission to redistribute the supplied assets. No blanket license is asserted over third-party material.

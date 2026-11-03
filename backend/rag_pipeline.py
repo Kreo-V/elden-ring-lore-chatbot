@@ -1,4 +1,4 @@
-"""Faithful extraction of notebook Cells 3-6 with deployment-only path changes."""
+"""Notebook-derived RAG with conversation-aware and lexical retrieval enhancements."""
 
 from __future__ import annotations
 
@@ -6,6 +6,7 @@ import re
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
+from backend.personas import persona_instruction
 
 
 @dataclass(frozen=True)
@@ -152,6 +153,13 @@ def requires_history_context(question: str) -> bool:
         "why not",
         "what happened next",
         "and then",
+        "tell me more",
+        "what else",
+        "go on",
+        "continue",
+        "elaborate",
+        "can you elaborate",
+        "explain more",
     }
 
 
@@ -159,9 +167,11 @@ def prepare_chain_input(payload: dict[str, Any]) -> dict[str, Any]:
     """Normalize bare names and isolate standalone questions from prior turns."""
 
     prepared = dict(payload)
+    prepared["persona_instruction"] = persona_instruction(str(prepared.get("persona", "archive")))
     question = str(prepared.get("input", ""))
-    prepared["input"] = normalize_user_question(question)
-    if not requires_history_context(question):
+    use_history = bool(prepared.get("chat_history")) and requires_history_context(question)
+    prepared["input"] = question.strip() if use_history else normalize_user_question(question)
+    if not use_history:
         prepared["chat_history"] = []
     return prepared
 
@@ -311,7 +321,7 @@ def build_rag_chain(
     expected_pdf_names: tuple[str, ...],
     groq_api_key: str,
 ) -> Any:
-    """Build Cells 3-6 once; only the Colab directory path is substituted."""
+    """Build the enhanced production chain from the validated two-PDF corpus."""
     validate_corpus(pdf_data_dir, expected_pdf_names)
 
     # Imports stay local so the health endpoint and wrapper tests can run without
@@ -386,6 +396,7 @@ def build_rag_chain(
     )
     prompt = ChatPromptTemplate.from_messages(
         [
+            ("system", "{persona_instruction}"),
             MessagesPlaceholder("chat_history", optional=True),
             (
                 "human",

@@ -1,4 +1,8 @@
 .env
+.env.*
+!.env.example
+*.pem
+*.key
 .venv/
 __pycache__/
 *.py[cod]
@@ -10,3 +14,8 @@ Thumbs.db
 .chroma/
 chroma/
 *.log
+.voice-engine/
+.voice-venv/
+.voice-bin/
+data/voices/
+data/voice-cache/

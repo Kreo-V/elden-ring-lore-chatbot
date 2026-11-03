@@ -3,111 +3,123 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta
-      name="description"
-      content="An unofficial Elden Ring lore chatbot grounded in two supplied PDF archives."
-    />
+    <meta name="theme-color" content="#080e1b" />
+    <meta name="description" content="An unofficial Elden Ring lore chatbot grounded in two supplied PDF archives." />
     <title>The Lands Between - Lore Archives</title>
-    <link rel="stylesheet" href="/styles.css" />
-    <script src="/app.js" defer></script>
+    <script src="/theme.js?v=20261104-6"></script>
+    <link rel="stylesheet" href="/styles.css?v=20261104-14" />
+    <script src="/app.js?v=20261104-14" type="module"></script>
   </head>
   <body>
-    <div class="page-shell">
-      <header class="site-header">
-        <a class="brand" href="/" aria-label="The Lands Between Lore Archives home">
-          <span class="brand-mark" aria-hidden="true">
-            <span></span><span></span><span></span>
-          </span>
-          <span>
-            <span class="eyebrow">Tarnished records</span>
-            <span class="brand-title">The Lands Between</span>
-          </span>
-        </a>
-        <div class="header-actions">
-          <div class="status-pill" id="archive-status" role="status" aria-live="polite">
-            <span class="status-dot" aria-hidden="true"></span>
-            <span id="archive-status-text">Waking the archive</span>
-          </div>
-          <button class="clear-button" id="clear-chat" type="button" aria-label="Clear chat history">
-            Clear chat
-          </button>
+    <audio id="background-music" src="/assets/music/elden-ring-theme.mp3" loop preload="metadata" hidden></audio>
+    <div class="app-shell">
+      <aside class="history-sidebar" id="history-sidebar" role="dialog" aria-modal="true" aria-label="Conversation sidebar">
+        <div class="sidebar-heading"><span class="section-kicker">Your archive</span><button class="sidebar-close" id="sidebar-close" type="button" aria-label="Close conversation sidebar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16" /></svg></button></div>
+        <button class="new-chat-button" id="new-chat" type="button"><span aria-hidden="true">＋</span>New chat<span class="new-chat-arrow" aria-hidden="true">↗</span></button>
+        <div class="history-label"><h2>Conversations</h2><span id="conversation-count">0</span></div>
+        <nav class="conversation-list" id="conversation-list" aria-label="Saved conversations"></nav>
+        <div class="sidebar-footer">
+          <div class="theme-control"><label for="theme-select">Color theme</label><select id="theme-select"><option value="navy">Navy &amp; Gold</option><option value="black">Black &amp; Gold</option><option value="original">Default</option></select></div>
+          <label class="auto-voice"><input id="auto-voice" type="checkbox" /><span>Read character replies aloud</span></label>
+          <button class="background-motion" id="background-motion" type="button" aria-pressed="false"><span class="motion-icon" aria-hidden="true">Ⅱ</span><span id="background-motion-label">Pause background</span></button>
+          <button class="background-motion" id="music-toggle" type="button" aria-pressed="false"><span class="motion-icon music-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9 18V5l12-2v13M9 8l12-2" /><ellipse cx="6" cy="18" rx="3" ry="2.5" /><ellipse cx="18" cy="16" rx="3" ry="2.5" /><path class="music-slash" d="M3 3l18 18" /></svg></span><span id="music-label">Mute music</span></button>
+          <div class="storage-note"><span class="storage-icon" aria-hidden="true">◈</span><p id="history-notice" role="status">Saved in this browser. Pick up where you left off.</p></div>
+          <div class="corpus-note"><span>THE LORE COLLECTION</span><span>2 archives <i>·</i> 136 pages</span></div>
         </div>
-      </header>
-
-      <main class="chat-layout">
-        <section class="intro-panel" aria-labelledby="page-title">
-          <div>
-            <p class="section-kicker">Lore archives</p>
-            <h1 id="page-title">Seek knowledge from the Lands Between.</h1>
-            <p class="intro-copy">
-              Ask about characters, events, factions, and the chronology contained in the two supplied lore PDFs.
-            </p>
-          </div>
-
-          <div class="archive-note">
-            <span class="note-glyph" aria-hidden="true">✦</span>
-            <p>Answers use retrieved passages from the local lore corpus. Sources show PDF positions, not sentence-level citations.</p>
-          </div>
-
-          <div class="suggestions" aria-labelledby="suggestions-title">
-            <p id="suggestions-title">Begin with a thread</p>
-            <div class="suggestion-list">
-              <button class="suggestion-chip" type="button">Who is Queen Marika?</button>
-              <button class="suggestion-chip" type="button">What is the Greater Will?</button>
-              <button class="suggestion-chip" type="button">What caused the Shattering?</button>
-              <button class="suggestion-chip" type="button">Who is Godwyn the Golden?</button>
+      </aside>
+      <button class="sidebar-backdrop" id="sidebar-backdrop" type="button" aria-label="Close conversations" aria-hidden="true" tabindex="-1" inert></button>
+      <div class="workspace">
+        <div class="ambient-background" id="ambient-background" aria-hidden="true"><span class="artwork-layer artwork-lands"></span><span class="artwork-layer artwork-moon"></span><span class="artwork-layer artwork-scarlet"></span></div>
+        <div class="ambient-shade" aria-hidden="true"></div>
+        <header class="site-header">
+          <button class="sidebar-toggle" id="sidebar-toggle" type="button" aria-label="Show sidebar" aria-controls="history-sidebar" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16" /></svg></button>
+          <a class="brand" href="/" aria-label="The Lands Between Lore Archives home">
+            <span class="brand-mark" aria-hidden="true">✧</span>
+            <span><span class="eyebrow">Tarnished records</span><span class="brand-title">The Lands Between</span></span>
+          </a>
+          <div class="header-actions">
+            <div class="status-pill" id="archive-status" role="status" aria-live="polite">
+              <span class="status-dot" aria-hidden="true"></span>
+              <span id="archive-status-text">Waking the archive</span>
             </div>
+            <button class="about-button" id="about-button" type="button" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M12 11v6M12 7h.01" /></svg>About</button>
           </div>
-        </section>
+        </header>
 
-        <section class="chat-panel" aria-label="Lore chat">
+        <main class="chat-panel" aria-label="Lore chat">
+          <div class="conversation-header">
+            <div class="conversation-heading"><span class="section-kicker">Lore archives <span aria-hidden="true">/</span></span><h1 id="conversation-title">New conversation</h1></div>
+            <div class="character-control"><img class="character-avatar" id="character-avatar" width="28" height="28" alt="" hidden /><label for="character-select">Chat as</label><select id="character-select" aria-describedby="character-description"><option value="archive">Lore archive</option><option value="ranni">Ranni</option><option value="melina">Melina</option></select></div>
+          </div>
+          <p class="character-description" id="character-description">Neutral, clear explanations from the lore archives.</p>
           <div class="chat-scroll" id="chat-history" tabindex="0" aria-label="Chat history">
             <div class="empty-state" id="empty-state">
-              <div class="empty-sigil" aria-hidden="true">✧</div>
-              <h2>The archive awaits.</h2>
-              <p>Choose a question or write your own to begin.</p>
+              <div class="archive-seal" aria-hidden="true"><span>✧</span></div>
+              <p class="section-kicker">A guide to the Lands Between</p>
+              <h2>Every legend begins<br />with a question.</h2>
+              <p class="empty-copy">Unravel the stories of demigods, forgotten kingdoms,<br class="desktop-break" /> and the events that shaped the Lands Between.</p>
+              <div class="suggestions" aria-label="Suggested questions">
+                <button class="suggestion-chip" type="button"><span class="suggestion-category">Characters</span><span class="suggestion-question">Who is Queen Marika?</span><span class="suggestion-arrow" aria-hidden="true">↗</span></button>
+                <button class="suggestion-chip" type="button"><span class="suggestion-category">Outer gods</span><span class="suggestion-question">What is the Greater Will?</span><span class="suggestion-arrow" aria-hidden="true">↗</span></button>
+                <button class="suggestion-chip" type="button"><span class="suggestion-category">History</span><span class="suggestion-question">What caused the Shattering?</span><span class="suggestion-arrow" aria-hidden="true">↗</span></button>
+                <button class="suggestion-chip" type="button"><span class="suggestion-category">Demigods</span><span class="suggestion-question">Who is Godwyn the Golden?</span><span class="suggestion-arrow" aria-hidden="true">↗</span></button>
+              </div>
             </div>
           </div>
-
-          <div class="answering" id="answering-indicator" role="status" aria-live="polite" hidden>
-            <span class="answering-rune" aria-hidden="true"></span>
-            Consulting the archive…
+          <div class="answering" id="answering-indicator" role="status" aria-live="polite" hidden><span class="status-dot" aria-hidden="true"></span>Consulting the archive…</div>
+          <div class="composer-area">
+            <form class="composer" id="chat-form">
+              <label class="sr-only" for="question">Ask the archive</label>
+              <textarea id="question" name="question" rows="1" maxlength="2000" placeholder="Ask the lore archive…" aria-describedby="composer-hint" required></textarea>
+              <button class="send-button" id="send-button" type="submit" aria-label="Send question"><span aria-hidden="true">↑</span></button>
+            </form>
+            <div class="composer-meta"><p id="composer-hint">Enter to send <span>·</span> Shift + Enter for a new line</p><span class="grounding-note">✧ Grounded in the lore archives</span></div>
+            <p class="disclaimer">An unofficial lore companion. Sources reference PDF pages; answers may be imperfect.</p>
           </div>
-
-          <form class="composer" id="chat-form">
-            <label for="question">Ask the archive</label>
-            <div class="composer-row">
-              <textarea
-                id="question"
-                name="question"
-                rows="1"
-                maxlength="2000"
-                placeholder="What became of Godwyn after the Night of Black Knives?"
-                aria-describedby="composer-hint"
-                required
-              ></textarea>
-              <button class="send-button" id="send-button" type="submit">
-                <span>Send</span>
-                <span aria-hidden="true">↗</span>
-              </button>
-            </div>
-            <p class="composer-hint" id="composer-hint">Enter to send · Shift + Enter for a new line</p>
-          </form>
-        </section>
-      </main>
-
-      <footer>
-        <span>Unofficial academic project; not affiliated with the game's creators.</span>
-        <span>Corpus: 2 lore PDFs · 136 pages</span>
-      </footer>
+        </main>
+      </div>
     </div>
-
-    <template id="message-template">
-      <article class="message">
-        <div class="message-meta"></div>
-        <div class="message-body"></div>
-        <div class="message-actions"></div>
-      </article>
-    </template>
+    <dialog class="delete-dialog" id="delete-dialog" aria-labelledby="delete-dialog-title" aria-describedby="delete-dialog-description">
+      <form method="dialog">
+        <h2 id="delete-dialog-title">Delete conversation?</h2>
+        <p id="delete-dialog-description">This will permanently delete <strong id="delete-conversation-name"></strong> and its messages from this browser. This cannot be undone.</p>
+        <div class="dialog-actions"><button value="cancel" autofocus>Cancel</button><button class="confirm-delete" value="delete">Delete conversation</button></div>
+      </form>
+    </dialog>
+    <dialog class="delete-dialog rename-dialog" id="rename-dialog" aria-labelledby="rename-title">
+      <form id="rename-form">
+        <h2 id="rename-title">Name your conversation</h2>
+        <label for="conversation-name-input">Conversation name</label>
+        <input id="conversation-name-input" type="text" maxlength="70" required autocomplete="off" autofocus />
+        <div class="dialog-actions"><button id="rename-cancel" type="button">Cancel</button><button class="save-name" type="submit">Save name</button></div>
+      </form>
+    </dialog>
+    <dialog class="about-dialog" id="about-dialog" aria-labelledby="about-title" aria-describedby="about-intro">
+      <div class="about-heading"><span class="section-kicker">Behind the archive</span><form method="dialog"><button class="about-close" aria-label="Close about card" title="Close" autofocus>×</button></form></div>
+      <div class="about-content">
+        <span class="about-seal" aria-hidden="true">✧</span>
+        <h2 id="about-title">A guide to the Lands Between.</h2>
+        <p class="about-intro" id="about-intro">An enhanced retrieval-augmented generation (RAG) chatbot, created by Vince Gadin as a personal project for academic purposes.</p>
+        <p>Explore the characters, factions, and history of <em>Elden Ring</em>, the fantasy action RPG set in the Lands Between. Ask the Lore archive for a clear explanation, or choose Ranni or Melina for a reply shaped by their personality.</p>
+        <h3>From your question to an answer</h3>
+        <ol class="about-steps">
+          <li><span>01</span><div><strong>Find the lore</strong><p>Your question searches two PDF archives containing 136 pages. Semantic search and name matching help find relevant passages.</p></div></li>
+          <li><span>02</span><div><strong>Explain with context</strong><p>The language model uses the retrieved lore to compose a reply. Recent conversation context helps it understand follow-up questions.</p></div></li>
+          <li><span>03</span><div><strong>Explore in character</strong><p>Ranni brings a reserved, wry tone; Melina offers gentle, reflective guidance. Open “Retrieved sources” to see the PDF pages used, or listen to character replies.</p></div></li>
+        </ol>
+        <details class="about-details"><summary>Models &amp; how it works</summary>
+          <dl class="about-models">
+            <div><dt>Language model</dt><dd>OpenAI gpt-oss-20b, served through Groq. Character modes add a second pass to express the answer in the selected persona.</dd></div>
+            <div><dt>Embeddings &amp; retrieval</dt><dd>all-MiniLM-L6-v2 embeddings with Chroma vector search. The archives are split into 800-character chunks with 120-character overlap; 12 semantic candidates are combined with exact-name matches and lexically reranked into 4 passages.</dd></div>
+            <div><dt>Character voices</dt><dd>Local RVC voice conversion using the supplied RanniV2 and Melina models (v2, 48 kHz). Microsoft Zira Desktop supplies the base speech. These are synthetic character-style voices, not original game recordings.</dd></div>
+            <div><dt>Conversation memory</dt><dd>Chats and preferences are saved in this browser. Up to three recent exchanges can inform a follow-up; this is conversation context, not model training. History does not sync between browsers.</dd></div>
+          </dl>
+        </details>
+        <div class="about-note"><strong>A learning project, with limits.</strong> Answers may be incomplete or incorrect. Source references identify retrieved PDF pages, rather than verifying every sentence. Questions and relevant recent context are sent to Groq for answers; character voice conversion runs locally.</div>
+        <p class="about-credit">An unofficial fan and academic project. Not affiliated with FromSoftware or Bandai Namco. Elden Ring and its characters belong to their respective owners.</p>
+      </div>
+      <form class="about-footer" method="dialog"><span>Return here anytime using About.</span><button>Start exploring <span aria-hidden="true">↗</span></button></form>
+    </dialog>
+    <template id="message-template"><article class="message"><div class="message-meta"></div><div class="message-body"></div><div class="message-actions"></div></article></template>
   </body>
 </html>

@@ -13,6 +13,11 @@ baseline
 colab
 tests
 *.log
+.voice-engine
+.voice-venv
+.voice-bin
+data/voices
+data/voice-cache
 .chroma
 chroma
 render.yaml

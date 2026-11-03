@@ -16,8 +16,10 @@ from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 
 from backend.rag_pipeline import build_rag_chain
+from backend.personas import present_character_answer
 from backend.schemas import ChatRequest, ChatResponse, HealthResponse, ReadyResponse, RetrievedSource
 from backend.settings import PROJECT_ROOT, Settings, settings
+from backend.voice_api import router as voice_router
 
 
 LOGGER = logging.getLogger("elden_ring_rag")
@@ -25,7 +27,7 @@ FRONTEND_DIR = PROJECT_ROOT / "frontend"
 
 
 class Invokable(Protocol):
-    def invoke(self, payload: dict[str, str]) -> dict[str, Any]: ...
+    def invoke(self, payload: dict[str, Any]) -> dict[str, Any]: ...
 
 
 class PipelineRuntime:
@@ -64,12 +66,18 @@ class PipelineRuntime:
             self.failure_category = None
             LOGGER.info("RAG initialization complete duration_ms=%d", int((time.monotonic() - started) * 1000))
 
-    async def answer(self, question: str) -> dict[str, Any]:
+    async def answer(self, question: str, chat_history: list[tuple[str, str]] | None = None, persona: str = "archive") -> dict[str, Any]:
         if self.state != "ready" or self.chain is None:
             raise RuntimeError("Pipeline is not ready.")
 
         loop = asyncio.get_running_loop()
-        future = loop.run_in_executor(self._executor, self.chain.invoke, {"input": question})
+        def generate() -> dict[str, Any]:
+            result = self.chain.invoke({"input": question, "chat_history": chat_history or [], "persona": persona})
+            if persona != "archive" and isinstance(result.get("answer"), str):
+                result = {**result, "answer": present_character_answer(result["answer"], persona, self.settings.groq_api_key or "")}
+            return result
+
+        future = loop.run_in_executor(self._executor, generate)
         return await asyncio.wait_for(
             asyncio.shield(future),
             timeout=self.settings.request_timeout_seconds,
@@ -152,6 +160,7 @@ def create_app(
         lifespan=lifespan,
     )
     app.state.pipeline = pipeline
+    app.include_router(voice_router)
 
     if app_settings.allowed_origins:
         app.add_middleware(
@@ -178,7 +187,7 @@ def create_app(
         response.headers["X-Frame-Options"] = "DENY"
         response.headers["Content-Security-Policy"] = (
             "default-src 'self'; base-uri 'self'; frame-ancestors 'none'; "
-            "img-src 'self' data:; object-src 'none'; script-src 'self'; style-src 'self'"
+            "img-src 'self' data:; media-src 'self' blob:; object-src 'none'; script-src 'self'; style-src 'self'"
         )
         return response
 
@@ -217,7 +226,11 @@ def create_app(
 
         started = time.monotonic()
         try:
-            result = await pipeline.answer(payload.question)
+            history = [
+                ("human" if message.role == "user" else "ai", message.content)
+                for message in payload.chat_history
+            ]
+            result = await pipeline.answer(payload.question, history, payload.persona)
         except asyncio.TimeoutError as exc:
             LOGGER.warning("request_id=%s category=timeout", request_id)
             raise HTTPException(

@@ -1,12 +1,43 @@
 from __future__ import annotations
 
+from typing import Literal
+
 from pydantic import BaseModel, ConfigDict, Field, field_validator
+
+from backend.rag_pipeline import PRODUCTION
+from backend.personas import Persona
+
+
+class ChatMessage(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    role: Literal["user", "assistant"]
+    content: str = Field(min_length=1, max_length=2_000)
+
+    @field_validator("content")
+    @classmethod
+    def require_text(cls, value: str) -> str:
+        if not value.strip():
+            raise ValueError("History messages must contain text.")
+        return value.strip()
 
 
 class ChatRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     question: str = Field(max_length=2_000)
+    persona: Persona = "archive"
+    chat_history: list[ChatMessage] = Field(default_factory=list, max_length=PRODUCTION.history_message_limit)
+
+    @field_validator("chat_history")
+    @classmethod
+    def require_completed_turns(cls, messages: list[ChatMessage]) -> list[ChatMessage]:
+        if len(messages) % 2 or any(
+            message.role != ("user" if index % 2 == 0 else "assistant")
+            for index, message in enumerate(messages)
+        ):
+            raise ValueError("History must contain completed user/assistant turns.")
+        return messages
 
     @field_validator("question")
     @classmethod

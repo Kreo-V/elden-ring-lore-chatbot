@@ -144,6 +144,14 @@ def test_bare_character_name_becomes_an_identity_question() -> None:
     assert normalize_user_question("Ranni") == "Who or what is Ranni?"
 
 
+def test_continuation_prompts_use_history_without_becoming_identity_questions() -> None:
+    history = [("human", "Who is Ranni?"), ("ai", "A Carian princess.")]
+    for question in ("Tell me more", "Continue!", "What else?", "Can you elaborate?"):
+        prepared = prepare_chain_input({"input": question, "chat_history": history})
+        assert prepared["input"] == question
+        assert prepared["chat_history"] == history
+
+
 def test_exact_two_pdf_bytes_and_page_counts() -> None:
     pdf_dir = PROJECT_ROOT / "data" / "pdfs"
     validate_corpus(pdf_dir, tuple(EXPECTED_PDFS))
