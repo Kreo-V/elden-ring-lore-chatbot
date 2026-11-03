@@ -1,0 +1,2 @@
+# Keep academic notebooks in the repository without counting them in Languages.
+*.ipynb linguist-vendored=true

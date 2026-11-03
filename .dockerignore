@@ -18,6 +18,7 @@ tests
 .voice-bin
 data/voices
 data/voice-cache
+dist
 .chroma
 chroma
 render.yaml

@@ -61,6 +61,8 @@ These values describe the current production pipeline in `backend/rag_pipeline.p
 
 ## Run locally
 
+Prefer a ZIP download? Visit [Releases](https://github.com/Kreo-V/elden-ring-lore-chatbot/releases/latest), download the source package, extract it, and follow [QUICK_START.md](QUICK_START.md). The package includes the app and supplied assets, but requires Python 3.12 and your own Groq key. Optional voice model weights are not bundled. Private-repository downloads require repository access.
+
 ### Windows launcher
 
 1. Install Python 3.12 (the project pins Python 3.12.14).

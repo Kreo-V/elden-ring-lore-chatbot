@@ -19,3 +19,4 @@ chroma/
 .voice-bin/
 data/voices/
 data/voice-cache/
+dist/
