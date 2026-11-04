@@ -1,5 +1,15 @@
 export const STORAGE_KEY = "elden-ring-lore-conversations-v1";
 
+export const createConversationId = (cryptoProvider = globalThis.crypto) => {
+  if (typeof cryptoProvider.randomUUID === "function") return cryptoProvider.randomUUID();
+  // getRandomValues also works on a public HTTP origin during initial deployment.
+  const bytes = cryptoProvider.getRandomValues(new Uint8Array(16));
+  bytes[6] = (bytes[6] & 0x0f) | 0x40;
+  bytes[8] = (bytes[8] & 0x3f) | 0x80;
+  const hex = Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join("");
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
+};
+
 const normalizeMessage = (message) => {
   if (!message || !["user", "assistant"].includes(message.role) || typeof message.content !== "string") {
     throw new Error("Invalid saved message");
@@ -70,7 +80,7 @@ export class ConversationHistory {
     // Reuse an empty chat instead of filling the selector with blank entries.
     let conversation = this.conversations.find(({ messages, customTitle }) => messages.length === 0 && !customTitle);
     if (!conversation) {
-      conversation = { id: crypto.randomUUID(), title: "New conversation", persona: "archive", updatedAt: Date.now(), messages: [] };
+      conversation = { id: createConversationId(), title: "New conversation", persona: "archive", updatedAt: Date.now(), messages: [] };
       this.conversations.unshift(conversation);
     }
     this.activeId = conversation.id;

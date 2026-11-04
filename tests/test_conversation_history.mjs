@@ -1,6 +1,13 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { ConversationHistory, getRequestHistory, STORAGE_KEY } from "../frontend/conversation-history.mjs";
+import { ConversationHistory, createConversationId, getRequestHistory, STORAGE_KEY } from "../frontend/conversation-history.mjs";
+
+test("conversation IDs work on HTTP where randomUUID is unavailable", () => {
+  const httpCrypto = { getRandomValues: (bytes) => crypto.getRandomValues(bytes) };
+  const ids = Array.from({ length: 100 }, () => createConversationId(httpCrypto));
+  assert.equal(new Set(ids).size, ids.length);
+  assert.ok(ids.every((id) => /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(id)));
+});
 
 const memoryStorage = () => {
   const items = new Map();
