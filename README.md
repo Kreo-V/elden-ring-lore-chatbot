@@ -11,7 +11,7 @@ This is an inference application, not a fine-tuned language model. It does not t
 - **Enhanced RAG:** semantic retrieval, exact-term candidate expansion, deterministic lexical reranking, and section-aware passage trimming.
 - **Follow-up questions:** recent successful exchanges help resolve references without using conversation history as factual evidence.
 - **Character behavior:** Ranni uses measured, lightly archaic language; Melina uses gentle, reflective guidance. Both use the same archive.
-- **Optional local voices:** Windows speech synthesis followed by the supplied RVC character models.
+- **Optional character voices:** Windows Zira or Ubuntu Piper speech synthesis followed by the supplied RVC character models. See [Ubuntu deployment](docs/AWS_VOICES.md).
 - **Saved conversations:** browser-local history, custom names, per-chat characters, retries, and deletion with confirmation.
 - **Responsive interface:** sliding overlay sidebar, character avatars, Navy & Gold / Black & Gold / Default themes, animated artwork, music controls, and a first-visit About card.
 - **FastAPI backend:** liveness/readiness endpoints, request validation, bounded requests, rate limiting, and safe client-facing errors.
@@ -33,7 +33,7 @@ flowchart TD
     Answer --> Persona[Optional character rewrite]
     Persona --> UI[Answer + retrieved PDF page references]
     UI --> History[Browser localStorage]
-    UI --> Voice[Optional Windows speech + local RVC]
+    UI --> Voice[Optional Zira or Piper speech + RVC]
 ```
 
 The backend loads the corpus and builds the index once per application process. The browser and API share one origin. The model generating answers runs through **Groq**; PDF embedding and retrieval run on the application server. The optional voice worker is a separate local process.
@@ -57,7 +57,7 @@ These values describe the current production pipeline in `backend/rag_pipeline.p
 | Default answer style | Prompted to use 2–5 sentences and at most 110 words; not a guarantee |
 | Recent history | Up to 6 messages: 3 completed exchanges |
 | Character rewrite | Same Groq model, separate request, 320-token output cap |
-| Local voice | Supplied RanniV2 / Melina RVC v2 models, 48 kHz; Microsoft Zira base speech |
+| Character voice | Supplied RanniV2 / Melina RVC v2 models, 48 kHz; Windows Zira or Ubuntu Piper base speech |
 
 ## Run locally
 
@@ -86,7 +86,7 @@ Copy-Item .env.example .env
 uvicorn backend.main:app --host 127.0.0.1 --port 8000 --workers 1
 ```
 
-On Linux/macOS, activate with `source .venv/bin/activate` and copy the environment template with `cp .env.example .env`. Text chat is portable; the current optional voice worker requires Windows.
+On Linux/macOS, activate with `source .venv/bin/activate` and copy the environment template with `cp .env.example .env`. Text chat is portable. Ubuntu voices use the separate [Linux voice container](docs/AWS_VOICES.md).
 
 ### Environment settings
 
@@ -102,6 +102,10 @@ On Linux/macOS, activate with `source .venv/bin/activate` and copy the environme
 The configured corpus must contain exactly `elden_ring_lore_main.pdf` and `elden_ring_lore_timeline.pdf`. They are read on the server and are not mounted as public frontend files.
 
 ## Optional character voices
+
+For the separate Ubuntu/EC2 voice container, CPU resource limits, private networking, and model mounts, follow [AWS voice deployment](docs/AWS_VOICES.md). The Windows instructions below still apply to the local desktop setup.
+
+The current 2 GiB AWS demo uses short voice previews: long answers speak their first sentence, bounded to 160 characters and four seconds of audio with a gentle fade. The full written reply stays visible. Both supplied character models generated real 48 kHz audio, but generation can take minutes and full-paragraph narration failed memory/time limits on that host. See the deployment document for measured timings and configuration.
 
 Text roleplay and audio are separate features. Character chat works without the voice runtime.
 
@@ -169,7 +173,7 @@ docker run --rm -p 8080:8080 --env-file .env elden-ring-chatbot
 
 For an AWS EC2 or other container deployment, use one application worker, supply secrets through the hosting environment, preserve access to the two PDFs, and use `/ready` to check successful initialization. The vector index is rebuilt at process startup. Memory and startup time should be measured on the target host; **2–4 GB RAM is a starting estimate for testing**, not a measured minimum or a free-tier guarantee. This repository does not provision AWS resources.
 
-`render.yaml` is an existing Render deployment template. The image can also be adapted to Cloud Run or other container hosts. Review provider-specific configuration and costs before deployment. The Windows voice engine is not part of these text-only cloud deployments.
+`render.yaml` is an existing Render deployment template. The image can also be adapted to Cloud Run or other container hosts. Review provider-specific configuration and costs before deployment. Voices require the separate worker; see [EC2 voice deployment](docs/AWS_VOICES.md) for the Ubuntu setup.
 
 The alternative `streamlit_app.py` uses the shared RAG builder but has a separate Streamlit interface and session-based history; it does not include the complete custom frontend or the local character-audio controls.
 
@@ -190,7 +194,7 @@ frontend/                HTML/CSS/JavaScript UI, avatars, artwork, music
 data/pdfs/               Fixed two-PDF lore corpus
 baseline/                Original academic notebooks
 docs/RAG_ARCHITECTURE.md  Detailed current-pipeline explanation
-voice/                   Optional Windows speech/RVC worker and installer
+voice/                   Windows Zira / Ubuntu Piper and RVC worker
 tests/                   Python and JavaScript checks
 start_local.bat          Windows app launcher
 setup_voice.bat          Optional local voice setup

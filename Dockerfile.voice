@@ -1,0 +1,24 @@
+FROM python:3.12-slim
+ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PIP_NO_CACHE_DIR=1 \
+    OMP_NUM_THREADS=2 OPENBLAS_NUM_THREADS=1 NUMBA_NUM_THREADS=2
+WORKDIR /app
+RUN apt-get update && apt-get install -y --no-install-recommends git ffmpeg libsndfile1 libgomp1 ca-certificates \
+    && rm -rf /var/lib/apt/lists/*
+COPY requirements-voice.txt /tmp/requirements-voice.txt
+RUN python -m pip install torch==2.6.0+cpu torchaudio==2.6.0+cpu torchvision==0.21.0+cpu --index-url https://download.pytorch.org/whl/cpu
+RUN sed '/^torch==/d; /^torchaudio==/d; /^torchvision==/d' /tmp/requirements-voice.txt > /tmp/requirements-linux.txt \
+    && python -m pip install -r /tmp/requirements-linux.txt
+RUN git clone https://github.com/uziproj/rvc.git .voice-engine \
+    && git -C .voice-engine checkout be1f41915e77c9fecea89ec26abd6722d99c458b
+COPY voice/download_analysis.py /tmp/download_analysis.py
+RUN python /tmp/download_analysis.py
+# Keep Piper's dependencies separate from the pinned RVC environment.
+RUN python -m venv /opt/piper && /opt/piper/bin/pip install piper-tts==1.8.0 \
+    && mkdir /opt/piper-models \
+    && /opt/piper/bin/python -m piper.download_voices --data-dir /opt/piper-models en_US-lessac-medium
+COPY voice ./voice
+RUN useradd --create-home --uid 10001 appuser && mkdir -p data/voices data/voice-cache \
+    && chown -R appuser:appuser /app/data
+ENV NUMBA_CACHE_DIR=/tmp/numba MPLCONFIGDIR=/tmp/matplotlib
+USER appuser
+CMD ["python", "-m", "voice.server"]

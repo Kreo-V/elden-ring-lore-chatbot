@@ -4,7 +4,7 @@ This is a source package, not a standalone executable. You need Python 3.12, an 
 
 ## Windows
 
-1. Download `elden-ring-lore-chatbot-v1.0.0.zip` from the repository's Releases page.
+1. Download the `elden-ring-lore-chatbot-*.zip` package from the repository's Releases page.
 2. Extract the entire ZIP into a folder. Do not run the launcher from inside the ZIP viewer.
 3. Install Python 3.12 with the Windows Python launcher if it is not already installed.
 4. Double-click `start_local.bat`. It installs dependencies and creates a local `.env` file from `.env.example`.
@@ -31,7 +31,7 @@ Local Python environments, downloaded RVC runtimes, generated audio, and persona
 
 ## Other systems and documentation
 
-Linux and macOS can run text chat using the manual Python setup in [README.md](README.md). The optional voice engine currently requires Windows.
+Linux and macOS can run text chat using the manual Python setup in [README.md](README.md). Ubuntu can run the separate Piper/RVC voice container; follow [AWS voice setup](docs/AWS_VOICES.md). Character model weights must be supplied separately.
 
 - [Full setup, features, configuration, and limitations](README.md)
 - [Detailed RAG architecture](docs/RAG_ARCHITECTURE.md)
@@ -41,7 +41,7 @@ Linux and macOS can run text chat using the manual Python setup in [README.md](R
 Download `SHA256SUMS.txt` from the same release. On Windows, run:
 
 ```powershell
-Get-FileHash .\elden-ring-lore-chatbot-v1.0.0.zip -Algorithm SHA256
+Get-FileHash .\elden-ring-lore-chatbot-*.zip -Algorithm SHA256
 ```
 
 Compare the resulting hash with the value in `SHA256SUMS.txt`.

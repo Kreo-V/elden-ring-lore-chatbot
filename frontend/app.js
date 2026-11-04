@@ -1,6 +1,6 @@
 import { ConversationHistory, getRequestHistory } from "./conversation-history.mjs?v=20261104-14";
 import { chatErrorCopy } from "./chat-errors.mjs?v=20261104-1";
-import { CharacterAudio } from "./character-audio.mjs?v=20261104-3";
+import { CharacterAudio, voicePreview } from "./character-audio.mjs?v=20261104-16";
 import { setupBackgroundMusic } from "./background-music.mjs?v=20261104-11";
 import { setupAbout } from "./about.mjs?v=20261104-12";
 
@@ -52,6 +52,7 @@ import { setupAbout } from "./about.mjs?v=20261104-12";
   const template = document.querySelector("#message-template");
   const suggestions = document.querySelectorAll(".suggestion-chip");
   const characterAudio = new CharacterAudio();
+  fetch("/api/voices").then((response) => response.json()).then((info) => characterAudio.configure(info)).catch(() => {});
   const autoVoice = document.querySelector("#auto-voice");
   try { autoVoice.checked = window.localStorage.getItem("character-auto-voice") === "true"; } catch {}
   autoVoice.addEventListener("change", () => {
@@ -213,7 +214,8 @@ import { setupAbout } from "./about.mjs?v=20261104-12";
       const listen = document.createElement("button");
       listen.type = "button";
       listen.className = "voice-listen";
-      const label = `Listen as ${characters[options.persona].name}`;
+      const label = voicePreview(text, characterAudio.maxCharacters).preview
+        ? `Listen to preview as ${characters[options.persona].name}` : `Listen as ${characters[options.persona].name}`;
       listen.textContent = label;
       const audio = document.createElement("audio");
       audio.controls = true;

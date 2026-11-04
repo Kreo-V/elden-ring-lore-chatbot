@@ -118,7 +118,7 @@ Character answer text
 
 The provided RanniV2 and Melina models are RVC voice-conversion models, not text generators. The current worker uses CPU conversion, ContentVec features, RMVPE pitch extraction, pitch shift 0, index rate 0.65, and protection 0.33. Source speech controls much of the rhythm and accent.
 
-The worker is Windows-specific, runs separately from the main Python environment, lazily loads converters, permits one conversion at a time, and caches repeated text/persona combinations. The cache keeps at most 50 WAV files. Background music is ducked during character playback.
+On Windows the worker uses Zira and lazily loads RVC converters. The separate Ubuntu container uses Piper 1.8.0 base speech and sequential speech/conversion child processes that release model memory after each clip. Both permit one conversion at a time and cache repeated text/persona combinations, keeping at most 50 WAV files. Background music is ducked during character playback. See [AWS voices](AWS_VOICES.md) for Linux memory limits, swap, networking, and setup.
 
 Weights, model indexes, downloaded runtime dependencies, logs, and generated audio are excluded from version control. Cloning the repository does not install or supply the private character models. Cloud text chat does not automatically provide these voices.
 

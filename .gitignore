@@ -19,4 +19,5 @@ chroma/
 .voice-bin/
 data/voices/
 data/voice-cache/
+data/voice-smoke/
 dist/

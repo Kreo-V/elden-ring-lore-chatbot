@@ -8,7 +8,7 @@
     <title>The Lands Between - Lore Archives</title>
     <script src="/theme.js?v=20261104-6"></script>
     <link rel="stylesheet" href="/styles.css?v=20261104-14" />
-    <script src="/app.js?v=20261104-14" type="module"></script>
+    <script src="/app.js?v=20261104-16" type="module"></script>
   </head>
   <body>
     <audio id="background-music" src="/assets/music/elden-ring-theme.mp3" loop preload="metadata" hidden></audio>
@@ -111,7 +111,7 @@
           <dl class="about-models">
             <div><dt>Language model</dt><dd>OpenAI gpt-oss-20b, served through Groq. Character modes add a second pass to express the answer in the selected persona.</dd></div>
             <div><dt>Embeddings &amp; retrieval</dt><dd>all-MiniLM-L6-v2 embeddings with Chroma vector search. The archives are split into 800-character chunks with 120-character overlap; 12 semantic candidates are combined with exact-name matches and lexically reranked into 4 passages.</dd></div>
-            <div><dt>Character voices</dt><dd>Local RVC voice conversion using the supplied RanniV2 and Melina models (v2, 48 kHz). Microsoft Zira Desktop supplies the base speech. These are synthetic character-style voices, not original game recordings.</dd></div>
+            <div><dt>Character voices</dt><dd>RVC voice conversion using the supplied RanniV2 and Melina models (v2, 48 kHz). Base speech comes from Microsoft Zira Desktop on Windows or Piper on Ubuntu. These are synthetic character-style voices, not original game recordings.</dd></div>
             <div><dt>Conversation memory</dt><dd>Chats and preferences are saved in this browser. Up to three recent exchanges can inform a follow-up; this is conversation context, not model training. History does not sync between browsers.</dd></div>
           </dl>
         </details>

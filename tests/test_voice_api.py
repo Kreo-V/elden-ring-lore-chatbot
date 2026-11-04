@@ -34,3 +34,16 @@ def test_missing_worker_reports_unavailable():
     with patch("backend.voice_api.httpx.AsyncClient", side_effect=lambda **kw: original(transport=httpx.MockTransport(offline))), TestClient(app) as browser:
         assert browser.get("/api/voices").json()["available"] is False
         assert browser.post("/api/voice", json={"persona": "ranni", "text": "Hello"}).status_code == 503
+
+
+def test_worker_length_limit_is_an_immediate_validation_error():
+    app = FastAPI()
+    app.include_router(router)
+    original = httpx.AsyncClient
+    def limited(request):
+        return httpx.Response(422, json={"detail": "private worker path should not be forwarded"})
+    with patch("backend.voice_api.httpx.AsyncClient", side_effect=lambda **kw: original(transport=httpx.MockTransport(limited))), TestClient(app) as browser:
+        response = browser.post("/api/voice", json={"persona": "ranni", "text": "A longer reply"})
+        assert response.status_code == 422
+        assert "shorter answer" in response.json()["detail"]
+        assert "private worker" not in response.text
