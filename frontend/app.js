@@ -1,6 +1,6 @@
 import { ConversationHistory, getRequestHistory } from "./conversation-history.mjs?v=20261104-14";
 import { chatErrorCopy } from "./chat-errors.mjs?v=20261104-1";
-import { CharacterAudio, voicePreview } from "./character-audio.mjs?v=20261104-16";
+import { CharacterAudio, voicePreview } from "./character-audio.mjs?v=20261104-17";
 import { setupBackgroundMusic } from "./background-music.mjs?v=20261104-11";
 import { setupAbout } from "./about.mjs?v=20261104-12";
 

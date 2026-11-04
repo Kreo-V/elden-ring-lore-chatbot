@@ -105,7 +105,7 @@ The configured corpus must contain exactly `elden_ring_lore_main.pdf` and `elden
 
 For the separate Ubuntu/EC2 voice container, CPU resource limits, private networking, and model mounts, follow [AWS voice deployment](docs/AWS_VOICES.md). The Windows instructions below still apply to the local desktop setup.
 
-The current 2 GiB AWS demo uses short voice previews: long answers speak their first sentence, bounded to 160 characters and four seconds of audio with a gentle fade. The full written reply stays visible. Both supplied character models generated real 48 kHz audio, but generation can take minutes and full-paragraph narration failed memory/time limits on that host. See the deployment document for measured timings and configuration.
+The current 2 GiB AWS demo uses short voice previews: long answers speak their first two sentences, bounded to 160 characters and four seconds of audio with a gentle fade. The full written reply stays visible. Both supplied character models generated real 48 kHz audio, but generation can take minutes and full-paragraph narration failed memory/time limits on that host. See the deployment document for measured timings and configuration.
 
 Text roleplay and audio are separate features. Character chat works without the voice runtime.
 

@@ -1,10 +1,9 @@
 export function voicePreview(text, limit = 160) {
   const clean = text.replace(/\s+/g, " ").trim();
-  if (Array.from(clean).length <= limit) return { text: clean, preview: false };
   const first = typeof Intl.Segmenter === "function"
-    ? [...new Intl.Segmenter("en", { granularity: "sentence" }).segment(clean)][0].segment.trim()
-    : clean.split(/(?<=[.!?])\s+/, 1)[0];
-  if (Array.from(first).length <= limit) return { text: first, preview: true };
+    ? [...new Intl.Segmenter("en", { granularity: "sentence" }).segment(clean)].slice(0, 2).map(({ segment }) => segment.trim()).join(" ")
+    : clean.split(/(?<=[.!?])\s+/, 2).join(" ");
+  if (Array.from(first).length <= limit) return { text: first, preview: first !== clean };
   let cut = Array.from(first).slice(0, limit - 1).join("");
   if (cut.includes(" ")) cut = cut.slice(0, cut.lastIndexOf(" "));
   return { text: cut.replace(/[ ,;:–—-]+$/, "") + "…", preview: true };
@@ -42,7 +41,7 @@ export class CharacterAudio {
     const current = { audio, status, abort: new AbortController(), url: null };
     this.current = current;
     const spoken = voicePreview(text, this.maxCharacters);
-    const note = [spoken.preview ? "Reading a first-sentence preview." : "", this.maxSeconds > 0 ? `Audio gently fades after ${this.maxSeconds} seconds at most.` : ""].filter(Boolean).join(" ");
+    const note = [spoken.preview ? "Reading a two-sentence preview." : "", this.maxSeconds > 0 ? `Audio gently fades after ${this.maxSeconds} seconds at most.` : ""].filter(Boolean).join(" ");
     status("loading", note || undefined);
     try {
       const response = await this.request("/api/voice", {

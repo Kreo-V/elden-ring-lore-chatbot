@@ -2,9 +2,10 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { CharacterAudio, voicePreview } from "../frontend/character-audio.mjs";
 
-test("long replies speak only the first sentence and preserve short replies", () => {
+test("previews speak at most two sentences and preserve shorter replies", () => {
   assert.deepEqual(voicePreview("Welcome, Tarnished."), { text: "Welcome, Tarnished.", preview: false });
-  assert.deepEqual(voicePreview("Welcome, Tarnished. " + "More lore follows. ".repeat(20)), { text: "Welcome, Tarnished.", preview: true });
+  assert.deepEqual(voicePreview("Welcome, Tarnished. " + "More lore follows. ".repeat(20)), { text: "Welcome, Tarnished. More lore follows.", preview: true });
+  assert.deepEqual(voicePreview("One. Two. Three."), { text: "One. Two.", preview: true });
   const longSentence = voicePreview("The archives contain many forgotten stories ".repeat(10));
   assert.ok(longSentence.text.length <= 160);
   assert.ok(longSentence.text.endsWith("…"));
@@ -18,7 +19,7 @@ test("playback sends the preview to save conversion work", async () => {
     return { ok: true, blob: async () => new Blob(["wave"]) };
   }, { createObjectURL: () => "blob:preview", revokeObjectURL() {} });
   await player.play("Welcome, Tarnished. " + "More lore follows. ".repeat(20), "ranni", audio(), () => {});
-  assert.equal(body.text, "Welcome, Tarnished.");
+  assert.equal(body.text, "Welcome, Tarnished. More lore follows.");
 });
 
 const audio = () => ({ hidden: true, src: "", play: async () => {}, pause() {}, removeAttribute() {}, load() {} });

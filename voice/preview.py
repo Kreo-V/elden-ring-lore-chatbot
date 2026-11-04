@@ -6,11 +6,9 @@ import wave
 
 def speech_preview(text: str, limit: int) -> tuple[str, bool]:
     clean = re.sub(r"\s+", " ", text).strip()
-    if len(clean) <= limit:
-        return clean, False
-    first = re.split(r"(?<=[.!?])\s+", clean, maxsplit=1)[0]
+    first = " ".join(re.split(r"(?<=[.!?])\s+", clean, maxsplit=2)[:2])
     if len(first) <= limit:
-        return first, True
+        return first, first != clean
     cut = first[:max(1, limit - 1)]
     if " " in cut:
         cut = cut.rsplit(" ", 1)[0]

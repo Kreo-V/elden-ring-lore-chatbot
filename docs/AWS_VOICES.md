@@ -9,7 +9,7 @@ The original character `.pth` weights and matching `.index` files work with the 
 - Character weights are mounted read-only from `data/voices/{ranni,melina}/{model.pth,model.index}`. These private files remain excluded from Git and Docker image builds.
 - Worker Python scripts are mounted read-only from the host's `voice/` directory so code patches do not require reinstalling the runtime.
 - Piper and RVC run in sequential child processes. Each exits after a clip to release model memory. One conversion runs at a time and repeated clips are cached.
-- The startup script defaults to a **160-character spoken preview and a four-second audio cap on the 2 GiB demo server**, with 1,750 MiB worker RAM and up to 3 GiB combined RAM/swap. Long answers use their first sentence; overlong sentences are shortened at a word boundary. The complete written answer stays visible.
+- The startup script defaults to a **160-character spoken preview and a four-second audio cap on the 2 GiB demo server**, with 1,750 MiB worker RAM and up to 3 GiB combined RAM/swap. Long answers use their first two sentences; overlong sentences are shortened at a word boundary. The complete written answer stays visible.
 - Base audio is bounded near a quiet point before RVC conversion. The final PCM output is also capped and fades to silence over 180 ms, avoiding a hard stop and avoiding conversion of an entire long reply.
 - Swap must actually exist on the host to provide the additional allowance. Full paragraphs were not reliable on this host. This is a restricted academic demo, not concurrent low-latency narration.
 
@@ -41,7 +41,7 @@ Select Ranni or Melina in the web UI and use Listen for a short answer first. Le
 
 On the existing 2 GiB CPU-only server with 2 GiB swap, both original character model pairs produced non-silent 48 kHz PCM WAVs through `/api/voice`: a 3.68-second Ranni clip took 108.49 seconds, and a 3.06-second Melina clip took 96.10 seconds. These are short smoke tests, not throughput or voice-similarity benchmarks.
 
-The initial 1 GiB worker cap caused an out-of-memory kill. A 1,400 MiB allowance allowed both short tests. A normal paragraph later hit memory limits and, after checkpoint/section optimizations, exceeded the 280-second conversion deadline. A later short clip took 215.70 seconds while the constrained server was under load. **Do not claim full-answer narration or fast generation is verified on 2 GiB.** The final demo uses the bounded first-sentence/four-second preview instead of full narration; the user chose to keep the existing instance.
+The initial 1 GiB worker cap caused an out-of-memory kill. A 1,400 MiB allowance allowed both short tests. A normal paragraph later hit memory limits and, after checkpoint/section optimizations, exceeded the 280-second conversion deadline. A later short clip took 215.70 seconds while the constrained server was under load. **Do not claim full-answer narration or fast generation is verified on 2 GiB.** The final demo uses the bounded two-sentence/four-second preview instead of full narration; the user chose to keep the existing instance.
 
 For full narration, test a larger instance and a separate longer-audio configuration first. A 4 GiB host is a suggested starting point, not a measured guarantee. No resize was performed. Re-run both smoke tests and a paragraph test before increasing practical narration limits.
 

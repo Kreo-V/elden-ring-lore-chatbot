@@ -4,9 +4,10 @@ import wave
 from voice.preview import speech_preview, fade_out_wav
 
 
-def test_first_sentence_and_long_sentence_preview():
+def test_two_sentences_and_long_sentence_preview():
     assert speech_preview("Welcome, Tarnished.", 160) == ("Welcome, Tarnished.", False)
-    assert speech_preview("Welcome, Tarnished. " + "More lore. " * 30, 160) == ("Welcome, Tarnished.", True)
+    assert speech_preview("Welcome, Tarnished. " + "More lore. " * 30, 160) == ("Welcome, Tarnished. More lore.", True)
+    assert speech_preview("One. Two. Three.", 160) == ("One. Two.", True)
     result, shortened = speech_preview("The archives contain many forgotten stories " * 10, 160)
     assert shortened and len(result) <= 160 and result.endswith("…")
 
